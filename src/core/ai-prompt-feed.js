@@ -3,13 +3,13 @@
 
   const DEFAULT_BATCH_SIZE = 25;
   const USAGE_KEY = "gpu_ranker_ai_usage_v1";
-  const BUDGET_KEY = "gpu_ranker_ai_budget_v1";
   const ENDPOINTS_KEY = "gpu_ranker_ai_endpoints_v1";
   const ACTIVE_EP_KEY = "gpu_ranker_ai_active_ep_v1";
   const LEGACY_KEY = "gemini_api_key";
 
-  const DEFAULT_DAILY_TOKENS = 1000000;
+  // Official Gemini API Free Tier rate limits (API does not expose remote balance)
   const FREE_RPD_LIMIT = 1500;
+  const FREE_RPM_LIMIT = 15;
   const FREE_TPM_LIMIT = 1000000;
 
   // ─── Extensible AI Provider Registry (Gemini active now) ──────────────────
@@ -39,22 +39,29 @@
           .map((m) => m.name.replace(/^models\//, ""))
           .filter((n) => n.includes("gemini"));
       },
-      async _postGenerate(cleanBase, model, apiKey, prompt, genConfig, timeoutMs) {
+      async _postGenerate(cleanBase, model, apiKey, payload, genConfig, timeoutMs) {
         const url = `${cleanBase}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = typeof payload === "string"
+          ? { contents: [{ parts: [{ text: payload }] }], generationConfig: genConfig }
+          : {
+              contents: payload.contents,
+              ...(payload.systemInstruction
+                ? { system_instruction: { parts: [{ text: payload.systemInstruction }] } }
+                : {}),
+              generationConfig: genConfig
+            };
+
         return fetch(url, {
           method: "POST",
-          signal: AbortSignal.timeout(timeoutMs || 25000),
+          signal: AbortSignal.timeout(timeoutMs || 30000),
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: genConfig
-          })
+          body: JSON.stringify(body)
         });
       },
-      async generate(ep, prompt, genConfig = {}) {
+      async generate(ep, promptOrPayload, genConfig = {}) {
         const cleanBase = (ep.baseUrl || this.defaultBaseUrl).replace(/\/+$/, "");
         let model = ep.model || this.defaultModel;
-        let res = await this._postGenerate(cleanBase, model, ep.apiKey, prompt, genConfig, ep.timeoutMs);
+        let res = await this._postGenerate(cleanBase, model, ep.apiKey, promptOrPayload, genConfig, ep.timeoutMs);
 
         // If the configured model returns 404 (deprecated/unavailable), auto-discover a live Flash model
         if (res.status === 404) {
@@ -68,7 +75,7 @@
             ].find((m) => live.includes(m)) || live.find((m) => /flash/i.test(m) && !/tts|image/i.test(m)) || live[0];
             if (preferred && preferred !== model) {
               model = preferred;
-              res = await this._postGenerate(cleanBase, model, ep.apiKey, prompt, genConfig, ep.timeoutMs);
+              res = await this._postGenerate(cleanBase, model, ep.apiKey, promptOrPayload, genConfig, ep.timeoutMs);
             }
           } catch { /* fall through to original error */ }
         }
@@ -200,22 +207,28 @@
     saveEndpoints(eps);
   }
 
-  // Build ordered candidates: active endpoint first, then other enabled endpoints with API keys
-  function getOrderedCandidates(overrideKey = "") {
+  // Build ordered candidates: preferred or active endpoint first, then other enabled endpoints with API keys
+  function getOrderedCandidates(overrideKey = "", preferredEndpointId = null, allowFailover = true) {
     const eps = getEndpoints();
-    const activeId = getActiveEndpointId();
-    const sorted = [
-      ...eps.filter((e) => e.id === activeId),
-      ...eps.filter((e) => e.id !== activeId && e.enabled)
-    ];
+    const targetId = preferredEndpointId && preferredEndpointId !== "auto"
+      ? preferredEndpointId
+      : getActiveEndpointId();
+
+    const primary = eps.filter((e) => e.id === targetId);
+    const others = allowFailover ? eps.filter((e) => e.id !== targetId && e.enabled) : [];
+    const sorted = [...primary, ...others];
 
     return sorted
       .map((e) => ({ ...e, apiKey: e.apiKey || overrideKey }))
-      .filter((e) => e.enabled && e.apiKey);
+      .filter((e) => (e.id === preferredEndpointId ? Boolean(e.apiKey) : e.enabled && e.apiKey));
   }
 
-  async function runWithFallback(actionName, prompt, genConfig, overrideKey = "") {
-    const candidates = getOrderedCandidates(overrideKey);
+  async function runWithFallback(actionName, payload, genConfig, overrideKey = "", opts = {}) {
+    const candidates = getOrderedCandidates(
+      overrideKey,
+      opts.preferredEndpointId || null,
+      opts.allowFailover !== false
+    );
     if (!candidates.length) {
       throw new Error("No AI API key configured. Open Settings → AI Endpoints & Providers to add your key.");
     }
@@ -225,15 +238,41 @@
       const adapter = PROVIDERS[ep.provider];
       if (!adapter) continue;
       try {
-        const res = await adapter.generate(ep, prompt, genConfig);
-        recordUsage(actionName, `${ep.label} (${ep.model})`, res.usage, true);
-        return { ...res, endpoint: ep };
+        const res = await adapter.generate(ep, payload, genConfig);
+        const usedModel = res.usedModel || ep.model;
+        recordUsage(actionName, `${ep.label} (${usedModel})`, res.usage, true);
+        return { ...res, usedModel, endpoint: ep };
       } catch (err) {
         recordUsage(actionName, `${ep.label} (${ep.model})`, null, false);
         lastErr = err;
       }
     }
     throw lastErr || new Error("All configured AI endpoints failed.");
+  }
+
+  async function runChatWithFallback(messages, options = {}) {
+    const contents = messages
+      .filter((m) => m && m.text && !m.error)
+      .map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.text }]
+      }));
+
+    if (!contents.length) throw new Error("Cannot send empty chat message.");
+
+    return runWithFallback(
+      options.actionName || "AI Chat",
+      {
+        contents,
+        systemInstruction: options.systemInstruction || ""
+      },
+      options.genConfig || { temperature: 0.4, maxOutputTokens: 1500 },
+      options.overrideKey || "",
+      {
+        preferredEndpointId: options.endpointId || null,
+        allowFailover: options.allowFailover !== false
+      }
+    );
   }
 
   async function testEndpoint(id) {
@@ -267,16 +306,10 @@
     } catch { /* quota */ }
   }
 
-  function getDailyTokenBudget() {
-    const raw = Number(localStorage.getItem(BUDGET_KEY));
-    return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_DAILY_TOKENS;
-  }
-
-  function setDailyTokenBudget(limit) {
-    const val = Number(limit);
-    if (Number.isFinite(val) && val >= 1000) {
-      localStorage.setItem(BUDGET_KEY, String(Math.round(val)));
-    }
+  function calcQuota(used, limit) {
+    const remaining = Math.max(0, limit - used);
+    const remainingPct = limit > 0 ? Math.max(0, Math.min(100, (remaining / limit) * 100)) : 0;
+    return { used, limit, remaining, remainingPct };
   }
 
   function recordUsage(action, model, usageMeta, ok = true) {
@@ -304,21 +337,20 @@
     const minuteAgoMs = now - 60 * 1000;
 
     let totalPrompt = 0, totalOutput = 0, totalTokens = 0;
-    let todayTokens = 0, todayRequests = 0, minuteTokens = 0;
+    let todayTokens = 0, todayRequests = 0;
+    let minuteTokens = 0, minuteRequests = 0;
 
     for (const entry of log) {
       totalPrompt += entry.promptTokens || 0;
       totalOutput += entry.outputTokens || 0;
       totalTokens += entry.totalTokens || 0;
       if (entry.ts >= dayStartMs) { todayTokens += entry.totalTokens || 0; todayRequests += 1; }
-      if (entry.ts >= minuteAgoMs) { minuteTokens += entry.totalTokens || 0; }
+      if (entry.ts >= minuteAgoMs) { minuteTokens += entry.totalTokens || 0; minuteRequests += 1; }
     }
 
-    const dailyBudget = getDailyTokenBudget();
-    const remainingTokens = Math.max(0, dailyBudget - todayTokens);
-    const remainingPct = dailyBudget > 0 ? Math.max(0, Math.min(100, (remainingTokens / dailyBudget) * 100)) : 0;
-    const remainingRpd = Math.max(0, FREE_RPD_LIMIT - todayRequests);
-    const remainingRpdPct = Math.max(0, Math.min(100, (remainingRpd / FREE_RPD_LIMIT) * 100));
+    const rpd = calcQuota(todayRequests, FREE_RPD_LIMIT);
+    const rpm = calcQuota(minuteRequests, FREE_RPM_LIMIT);
+    const tpm = calcQuota(minuteTokens, FREE_TPM_LIMIT);
 
     return {
       totalCalls: log.length,
@@ -328,13 +360,19 @@
       todayTokens,
       todayRequests,
       minuteTokens,
-      dailyBudget,
-      remainingTokens,
-      remainingPct,
+      minuteRequests,
       freeRpdLimit: FREE_RPD_LIMIT,
-      remainingRpd,
-      remainingRpdPct,
+      usedRpd: rpd.used,
+      remainingRpd: rpd.remaining,
+      remainingRpdPct: rpd.remainingPct,
+      freeRpmLimit: FREE_RPM_LIMIT,
+      usedRpm: rpm.used,
+      remainingRpm: rpm.remaining,
+      remainingRpmPct: rpm.remainingPct,
       freeTpmLimit: FREE_TPM_LIMIT,
+      usedTpm: tpm.used,
+      remainingTpm: tpm.remaining,
+      remainingTpmPct: tpm.remainingPct,
       history: [...log].reverse()
     };
   }
@@ -471,14 +509,14 @@
     removeEndpoint,
     testEndpoint,
     fetchProviderModels,
+    getOrderedCandidates,
     hasConfiguredEndpoint: (overrideKey = "") => getOrderedCandidates(overrideKey).length > 0,
     buildBatchPrompt,
     callGeminiBatch,
     resolveBatch,
     generateSummary,
+    runChatWithFallback,
     getUsageStats,
-    getDailyTokenBudget,
-    setDailyTokenBudget,
     clearUsage
   };
 })((window.App = window.App || {}));

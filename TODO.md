@@ -1,5 +1,6 @@
 1. Use Object Oriented, Generator based architectory rather than hardcoding.
 2. Serverless and Serverfull versions
 3. CPU's
-4. AI Chat integrated (multiple API KEY's) (chat history cache etc tree based.)
-5. Show API's remaining tokens not manually predifined token limit
+4. Move load demo data button into the settings
+5. GPU matter specs (VRAM, DLSS features, RT features, RT performance score)
+6. Other websites + Tmcars

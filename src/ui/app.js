@@ -41,6 +41,7 @@
     btnClearTcCache: $("btnClearTcCache"),
     btnClearStoreCache: $("btnClearStoreCache"),
     btnClearAiCache: $("btnClearAiCache"),
+    btnClearChatSettings: $("btnClearChatSettings"),
     cacheInfo: $("cacheInfo"),
     relayBanner: $("relayBanner"),
     // Benchmarks tab
@@ -49,7 +50,6 @@
     tcCacheInfo: $("tcCacheInfo"),
     tcGrid: $("tcGrid"),
     // AI Usage tab
-    aiDailyBudget: $("aiDailyBudget"),
     btnResetAiUsage: $("btnResetAiUsage"),
     aiUsageStats: $("aiUsageStats"),
     aiQuotaBars: $("aiQuotaBars"),
@@ -58,6 +58,7 @@
 
   let allItems = [];
   let relayActive = false;
+  App.getLoadedListings = () => allItems;
 
   // ─── Utility ───────────────────────────────────────────────────────────────
   function esc(s) {
@@ -254,6 +255,7 @@
     render();
     const matched = allItems.filter((i) => i.matchType !== "none").length;
     setStatus(i18n.t("statusLoaded", { count: allItems.length, matched }), "ok");
+    document.dispatchEvent(new CustomEvent("listings:updated"));
   }
 
   // ─── Sync Technical City ──────────────────────────────────────────────────
@@ -339,10 +341,12 @@
   function updateCacheInfo() {
     const tcTs = benchmarks.cacheTimestamp();
     const storeCached = bridgeManager.loadFromStoreCache();
+    const chatStats = App.aiChat?.getCacheStats();
     els.cacheInfo.innerHTML = [
       `<b>Technical City:</b> ${tcTs ? `Cached at ${new Date(tcTs).toLocaleString()}` : "Not cached (using built-in)"}`,
-      `<b>Store listings:</b> ${storeCached ? `Cached at ${new Date(storeCached.ts).toLocaleString()} (${storeCached.items.length} items)` : "Not cached"}`
-    ].join("<br/>");
+      `<b>Store listings:</b> ${storeCached ? `Cached at ${new Date(storeCached.ts).toLocaleString()} (${storeCached.items.length} items)` : "Not cached"}`,
+      chatStats ? `<b>AI Chat Tree:</b> ${chatStats.chatCount} chats (${chatStats.nodeCount} nodes cached)` : ""
+    ].filter(Boolean).join("<br/>");
   }
 
   els.btnClearTcCache.addEventListener("click", () => {
@@ -356,6 +360,10 @@
   els.btnClearAiCache.addEventListener("click", () => {
     localStorage.removeItem("gpu_ranker_ai_cache_v1");
     setStatus("AI title cache cleared.", "ok");
+  });
+  els.btnClearChatSettings?.addEventListener("click", () => {
+    App.aiChat?.clearCache();
+    setStatus("AI chat tree cache cleared.", "ok"); updateCacheInfo();
   });
 
   // ─── AI Providers & Multi-Endpoint Settings UI ────────────────────────────
@@ -509,47 +517,45 @@
   function renderAiUsageTab() {
     if (!App.aiPromptFeed) return;
     const stats = App.aiPromptFeed.getUsageStats();
-    els.aiDailyBudget.value = stats.dailyBudget;
 
     els.aiUsageStats.innerHTML = `
       <div class="stat hi">
-        <div class="stat-label">${esc(i18n.t("aiRemainingTokens"))}</div>
-        <div class="stat-value">${stats.remainingTokens.toLocaleString()} (${stats.remainingPct.toFixed(1)}%)</div>
+        <div class="stat-label">${esc(i18n.t("aiRequestsToday"))}</div>
+        <div class="stat-value">${stats.usedRpd.toLocaleString()} / ${stats.freeRpdLimit.toLocaleString()}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">${esc(i18n.t("aiRequestsMinute"))}</div>
+        <div class="stat-value">${stats.usedRpm.toLocaleString()} / ${stats.freeRpmLimit.toLocaleString()}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">${esc(i18n.t("aiTokensMinute"))}</div>
+        <div class="stat-value">${stats.usedTpm.toLocaleString()} / ${stats.freeTpmLimit.toLocaleString()}</div>
       </div>
       <div class="stat">
         <div class="stat-label">${esc(i18n.t("aiUsedTokens"))}</div>
         <div class="stat-value">${stats.todayTokens.toLocaleString()}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">${esc(i18n.t("aiRequestsToday"))}</div>
-        <div class="stat-value">${stats.todayRequests} / ${stats.freeRpdLimit.toLocaleString()}</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Total (All Time)</div>
-        <div class="stat-value">${stats.totalTokens.toLocaleString()}</div>
       </div>`;
 
-    const tokPct = stats.remainingPct.toFixed(1);
-    const rpdPct = stats.remainingRpdPct.toFixed(1);
-    els.aiQuotaBars.innerHTML = `
-      <div class="quota-row">
-        <div class="quota-head">
-          <span>${esc(i18n.t("aiRemainingTokens"))}: ${stats.remainingTokens.toLocaleString()} / ${stats.dailyBudget.toLocaleString()}</span>
-          <span>${tokPct}% left</span>
-        </div>
-        <div class="quota-bar-bg"><div class="quota-bar-fill" style="width:${tokPct}%"></div></div>
-      </div>
-      <div class="quota-row">
-        <div class="quota-head">
-          <span>Daily Requests Left (Free Tier RPD): ${stats.remainingRpd.toLocaleString()} / ${stats.freeRpdLimit.toLocaleString()}</span>
-          <span>${rpdPct}% left</span>
-        </div>
-        <div class="quota-bar-bg"><div class="quota-bar-fill" style="width:${rpdPct}%"></div></div>
-      </div>
-      <p class="quota-note">
-        Last 60s: ${stats.minuteTokens.toLocaleString()} / ${stats.freeTpmLimit.toLocaleString()} TPM ·
-        Prompt: ${stats.totalPrompt.toLocaleString()} · Output: ${stats.totalOutput.toLocaleString()} ·
-        Tracked client-side from Gemini API <code>usageMetadata</code> (Gemini API does not expose remote account balance directly).
+    const renderBar = (label, remaining, limit, pct) => {
+      const pctStr = pct.toFixed(1);
+      return `
+        <div class="quota-row">
+          <div class="quota-head">
+            <span>${esc(label)}: ${remaining.toLocaleString()} / ${limit.toLocaleString()}</span>
+            <span>${pctStr}% left</span>
+          </div>
+          <div class="quota-bar-bg"><div class="quota-bar-fill" style="width:${pctStr}%"></div></div>
+        </div>`;
+    };
+
+    els.aiQuotaBars.innerHTML =
+      renderBar(i18n.t("aiRemainingRpd"), stats.remainingRpd, stats.freeRpdLimit, stats.remainingRpdPct) +
+      renderBar(i18n.t("aiRemainingRpm"), stats.remainingRpm, stats.freeRpmLimit, stats.remainingRpmPct) +
+      renderBar(i18n.t("aiRemainingTpm"), stats.remainingTpm, stats.freeTpmLimit, stats.remainingTpmPct) +
+      `<p class="quota-note">
+        Free Tier limits (Gemini API does not expose account balance directly; usage is tracked client-side from API <code>usageMetadata</code>).
+        All-time: ${stats.totalCalls.toLocaleString()} requests, ${stats.totalTokens.toLocaleString()} total tokens
+        (${stats.totalPrompt.toLocaleString()} prompt · ${stats.totalOutput.toLocaleString()} output).
       </p>`;
 
     if (!stats.history.length) {
@@ -575,10 +581,6 @@
   els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
   els.btnAiSummary.addEventListener("click", runAiSummary);
   els.btnDemo.addEventListener("click", () => processListings(bridgeManager.getAllDemoDataAll()));
-  els.aiDailyBudget.addEventListener("change", () => {
-    App.aiPromptFeed.setDailyTokenBudget(els.aiDailyBudget.value);
-    renderAiUsageTab();
-  });
   els.btnResetAiUsage.addEventListener("click", () => App.aiPromptFeed.clearUsage());
 
   els.btnBridges.addEventListener("click", () => { renderBridgeModal(); els.bridgeModal.classList.add("open"); });

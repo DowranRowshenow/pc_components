@@ -24,11 +24,13 @@
         <option value="tm">🇹🇲 TM</option>
         <option value="tr">🇹🇷 TR</option>
       </select>
+      <button id="btnToggleChatDock" class="btn btn-secondary btn-sm">💬 <span data-i18n="tabAiChat">AI Chat</span></button>
       <button id="btnSettings" class="btn btn-secondary btn-sm">⚙️ <span data-i18n="navSettings">Settings</span></button>
       <button id="btnTheme" class="btn btn-secondary btn-sm">🌙</button>
     </div>
   </header>
 
+  <div class="workspace-body">
   <!-- ── Page content ─────────────────────────────────────────────────────── -->
   <div class="wrap">
 
@@ -134,22 +136,86 @@
          TAB: AI USAGE & QUOTA
     ══════════════════════════════════════════════════════════════════════ -->
     <div id="tab-ai" class="tab-panel">
-      <div class="ai-usage-top">
-        <div class="field" style="max-width:260px">
-          <label for="aiDailyBudget" data-i18n="aiDailyBudget">Daily Token Budget (Free Tier)</label>
-          <input id="aiDailyBudget" type="number" min="1000" step="10000" value="1000000" />
-        </div>
-        <button id="btnResetAiUsage" class="btn btn-secondary btn-sm" data-i18n="aiResetUsage">Reset Usage Log</button>
-      </div>
       <div id="aiUsageStats" class="stats"></div>
       <div id="aiQuotaBars" class="ai-quota-card"></div>
       <div class="ai-history-card">
-        <h3 data-i18n="aiHistory">Recent API Calls</h3>
+        <div class="ai-history-head">
+          <h3 data-i18n="aiHistory">Recent API Calls</h3>
+          <button id="btnResetAiUsage" class="btn btn-secondary btn-sm" data-i18n="aiResetUsage">Reset Usage Log</button>
+        </div>
         <div id="aiHistoryList" class="ai-history-list"></div>
       </div>
     </div>
 
   </div><!-- /.wrap -->
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       DOCKED RIGHT PANEL: AI CHAT (Multi-Key + Tree History)
+  ════════════════════════════════════════════════════════════════════════ -->
+  <aside id="chatDock" class="chat-dock" aria-label="AI Chat">
+    <div class="chat-dock-head">
+      <div class="chat-dock-brand">
+        <span class="chat-dock-icon">💬</span>
+        <span class="chat-dock-title" data-i18n="tabAiChat">AI Chat</span>
+        <span id="chatMsgCountPill" class="chat-count-pill">0</span>
+      </div>
+      <div class="chat-dock-controls">
+        <button id="btnNewChat" class="chat-icon-btn" title="New Chat">＋</button>
+        <button id="btnChatToggleTree" class="chat-icon-btn" title="Conversation Tree">🌳</button>
+        <button id="btnChatWide" class="chat-icon-btn" title="Expand / Narrow">⤢</button>
+        <button id="btnCloseChatDock" class="chat-icon-btn" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="chat-session-bar">
+      <select id="chatSessionSelect" class="chat-session-select" aria-label="Chat Session"></select>
+      <button id="btnRenameChat" class="chat-icon-btn" title="Rename Chat">✎</button>
+      <button id="btnDeleteChat" class="chat-icon-btn" title="Delete Chat">🗑</button>
+    </div>
+
+    <div id="chatTreeDrawer" class="chat-tree-drawer">
+      <div class="chat-tree-head">
+        <span data-i18n="chatTreeTitle">🌳 Conversation Tree</span>
+        <span class="chat-tree-tools">
+          <button id="btnExportChat" class="chat-icon-btn" title="Export Tree JSON">⬇</button>
+          <button id="btnClearChatCache" class="chat-icon-btn" title="Clear All Chat Cache">🗑</button>
+        </span>
+      </div>
+      <div id="chatTreeList" class="chat-tree-list"></div>
+    </div>
+
+    <div class="chat-toolbar">
+      <select id="chatEndpointSelect" class="chat-ep-select" aria-label="AI Endpoint / API Key"></select>
+      <div class="chat-pills">
+        <label class="chat-pill-toggle" title="Auto failover across enabled endpoints">
+          <input type="checkbox" id="chatFailoverChk" checked />
+          <span data-i18n="chatFailover">Failover</span>
+        </label>
+        <label class="chat-pill-toggle" title="Attach loaded GPU listings as context">
+          <input type="checkbox" id="chatListingsChk" checked />
+          <span data-i18n="chatAttachGpus">GPUs</span>
+          <span id="chatListingsCount" class="chat-pill-num">0</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="chatMessages" class="chat-messages"></div>
+
+    <div id="chatBranchBanner" class="chat-branch-banner">
+      <span id="chatBranchBannerText"></span>
+      <button id="btnCancelBranch" class="chat-icon-btn" title="Cancel">✕</button>
+    </div>
+
+    <div class="chat-composer-wrap">
+      <div class="chat-composer-box">
+        <textarea id="chatInput" rows="2"
+          data-i18n-placeholder="chatPlaceholder"
+          placeholder="Ask about loaded GPUs, best value, comparisons..."></textarea>
+        <button id="btnChatSend" class="chat-send-btn" title="Send" data-i18n="chatSend">Send</button>
+      </div>
+    </div>
+  </aside>
+  </div><!-- /.workspace-body -->
 </div><!-- /.app-shell -->
 
 <!-- ── Bridge Manager Modal ─────────────────────────────────────────────── -->
@@ -215,6 +281,7 @@
           <button id="btnClearTcCache" class="btn btn-secondary btn-sm" data-i18n="clearTcCache">Clear Technical City Cache</button>
           <button id="btnClearStoreCache" class="btn btn-secondary btn-sm" data-i18n="clearStoreCache">Clear Store Cache</button>
           <button id="btnClearAiCache" class="btn btn-secondary btn-sm" data-i18n="clearAiCache">Clear AI Cache</button>
+          <button id="btnClearChatSettings" class="btn btn-secondary btn-sm" data-i18n="clearChatCache">Clear Chat Cache</button>
         </div>
       </div>
 
@@ -230,11 +297,13 @@
 <script src="src/core/theme.js"></script>
 <script src="src/core/benchmarks.js"></script>
 <script src="src/core/ai-prompt-feed.js"></script>
+<script src="src/core/ai-chat.js"></script>
 <script src="src/core/normalizer.js"></script>
 <script src="src/core/bridge-manager.js"></script>
 <script src="src/bridges/ezber.js"></script>
 <script src="src/bridges/other-stores.js"></script>
 <script src="src/ui/app.js"></script>
+<script src="src/ui/chat-ui.js"></script>
 <script src="src/desktop/electron.js"></script>
 </body>
 </html>
