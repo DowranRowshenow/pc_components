@@ -108,7 +108,18 @@
       chatEditBranch: "Branch",
       chatRegenerate: "Retry",
       chatPlaceholder: "Ask about loaded GPUs, best value, comparisons... (Enter to send, Shift+Enter for newline)",
-      chatSend: "Send"
+      chatSend: "Send",
+      filterAllFeatures: "All Features",
+      filterFp8: "FP8 Native",
+      filterDlss5: "DLSS 5",
+      filterDlss: "DLSS / XeSS / FSR",
+      filterFg: "Frame Gen",
+      filterRt: "Ray Tracing",
+      filterVram12: "12+ GB VRAM",
+      filterVram16: "16+ GB VRAM",
+      sortFeature: "Feature Score",
+      metricRt: "RT Score",
+      metricFeature: "Feat Score"
     },
     ru: {
       appTitle: "Рейтинг Видеокарт",
@@ -212,7 +223,18 @@
       chatEditBranch: "Ветка",
       chatRegenerate: "Повтор",
       chatPlaceholder: "Спросите про видеокарты, цену/качество, сравнения... (Enter — отправить, Shift+Enter — перенос)",
-      chatSend: "Отправить"
+      chatSend: "Отправить",
+      filterAllFeatures: "Все функции",
+      filterFp8: "FP8 Native",
+      filterDlss5: "DLSS 5",
+      filterDlss: "DLSS / XeSS / FSR",
+      filterFg: "Генерация кадров",
+      filterRt: "Трассировка лучей",
+      filterVram12: "12+ ГБ VRAM",
+      filterVram16: "16+ ГБ VRAM",
+      sortFeature: "Feature Score",
+      metricRt: "RT Score",
+      metricFeature: "Feat Score"
     },
     tm: {
       appTitle: "GPU Baha-Öndürijilik Reýtingi",
@@ -316,7 +338,18 @@
       chatEditBranch: "Şahala",
       chatRegenerate: "Täzeden",
       chatPlaceholder: "GPU bahalary, deňeşdirmeler barada soraň... (Enter — iber, Shift+Enter — täze setir)",
-      chatSend: "Iber"
+      chatSend: "Iber",
+      filterAllFeatures: "Ähli Aýratynlyklar",
+      filterFp8: "FP8 Native",
+      filterDlss5: "DLSS 5",
+      filterDlss: "DLSS / XeSS / FSR",
+      filterFg: "Kadr Öndürme",
+      filterRt: "Şöhle Yzarlama",
+      filterVram12: "12+ GB VRAM",
+      filterVram16: "16+ GB VRAM",
+      sortFeature: "Aýratynlyk Baly",
+      metricRt: "RT Baly",
+      metricFeature: "Feat Baly"
     },
     tr: {
       appTitle: "GPU Değer Sıralaması",
@@ -418,7 +451,18 @@
       chatEditBranch: "Dallandır",
       chatRegenerate: "Yenile",
       chatPlaceholder: "Yüklü GPU'lar, fiyat/performans veya karşılaştırma sorun... (Enter: gönder, Shift+Enter: satır)",
-      chatSend: "Gönder"
+      chatSend: "Gönder",
+      filterAllFeatures: "Tüm Özellikler",
+      filterFp8: "FP8 Native",
+      filterDlss5: "DLSS 5",
+      filterDlss: "DLSS / XeSS / FSR",
+      filterFg: "Kare Üretimi",
+      filterRt: "Işın İzleme",
+      filterVram12: "12+ GB VRAM",
+      filterVram16: "16+ GB VRAM",
+      sortFeature: "Özellik Puanı",
+      metricRt: "RT Puanı",
+      metricFeature: "Feat Puanı"
     }
   };
 

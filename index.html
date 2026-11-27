@@ -102,8 +102,19 @@
         <select id="sortBy">
           <option value="value"      data-i18n="sortValue">Best Value (Perf / Price)</option>
           <option value="perf"       data-i18n="sortPerf">Highest Performance</option>
+          <option value="feature"    data-i18n="sortFeature">Feature Score</option>
           <option value="price-asc"  data-i18n="sortPriceAsc">Price: Low → High</option>
           <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+        </select>
+        <select id="filterFeature">
+          <option value="all"    data-i18n="filterAllFeatures">All Features</option>
+          <option value="fp8"    data-i18n="filterFp8">FP8 Native</option>
+          <option value="dlss5"  data-i18n="filterDlss5">DLSS 5</option>
+          <option value="dlss"   data-i18n="filterDlss">DLSS / XeSS / FSR</option>
+          <option value="fg"     data-i18n="filterFg">Frame Gen</option>
+          <option value="rt"     data-i18n="filterRt">Ray Tracing</option>
+          <option value="vram12" data-i18n="filterVram12">12+ GB VRAM</option>
+          <option value="vram16" data-i18n="filterVram16">16+ GB VRAM</option>
         </select>
         <label class="chk-label">
           <input type="checkbox" id="matchedOnly" />
@@ -296,6 +307,7 @@
 <script src="src/core/i18n.js"></script>
 <script src="src/core/theme.js"></script>
 <script src="src/core/benchmarks.js"></script>
+<script src="src/core/gpu-specs.js"></script>
 <script src="src/core/ai-prompt-feed.js"></script>
 <script src="src/core/ai-chat.js"></script>
 <script src="src/core/normalizer.js"></script>

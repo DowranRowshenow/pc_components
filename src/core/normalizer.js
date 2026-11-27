@@ -72,10 +72,13 @@
       if (cacheDirty) writeCache(cache);
     }
 
-    // Pass 3: compute scores & Technical City links
+    // Pass 3: compute scores, Technical City links, and GPU hardware specs
     return staged.map(({ item, gpu, matchType, aiMeta }) => {
       const perfScore = gpu ? gpu.score : 0;
       const valueScore = gpu && item.price > 0 ? (perfScore / item.price) * 1000 : 0;
+      const specs = App.gpuSpecs
+        ? App.gpuSpecs.resolveSpecs(gpu ? gpu.name : "", item.title, perfScore, aiMeta)
+        : null;
 
       return {
         ...item,
@@ -85,7 +88,8 @@
         perfScore,
         valueScore,
         matchType,
-        aiMeta
+        aiMeta,
+        specs
       };
     });
   }

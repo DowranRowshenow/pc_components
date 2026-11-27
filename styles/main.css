@@ -878,3 +878,65 @@ body {
   .tabs { overflow-x: auto; }
   .ai-log-item { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── GPU Spec Chips ──────────────────────────────────────────────────────── */
+.gpu-specs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 2px;
+}
+.tc-spec-row { margin: 5px 0; }
+
+.spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .67rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: .01em;
+}
+.spec-chip.chip-vram {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 800;
+  border-color: var(--border);
+}
+.spec-chip.chip-arch {
+  color: var(--muted);
+}
+.spec-chip.chip-fp8 {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.spec-chip.chip-dlss5 {
+  background: var(--green-bg);
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+}
+.spec-chip.chip-fg {
+  background: rgba(99,102,241,.10);
+  color: #6366f1;
+  border-color: rgba(99,102,241,.25);
+}
+[data-theme="dark"] .spec-chip.chip-fg {
+  color: #a5b4fc;
+  background: rgba(165,180,252,.10);
+  border-color: rgba(165,180,252,.25);
+}
+.spec-chip.chip-rt {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
+/* RT score metric value color */
+.metric-val.amber { color: var(--amber); }
+.metric-val.accent { color: var(--accent); }

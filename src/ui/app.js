@@ -24,6 +24,7 @@
     filterBrand: $("filterBrand"),
     filterSource: $("filterSource"),
     sortBy: $("sortBy"),
+    filterFeature: $("filterFeature"),
     matchedOnly: $("matchedOnly"),
     grid: $("grid"),
     // Bridge modal
@@ -125,6 +126,7 @@
     const brand = els.filterBrand.value;
     const src = els.filterSource.value;
     const sort = els.sortBy.value;
+    const feat = els.filterFeature ? els.filterFeature.value : "all";
     const matchOnly = els.matchedOnly.checked;
 
     if (!allItems.length) {
@@ -139,12 +141,14 @@
       if (q && !item.title.toLowerCase().includes(q) &&
         !item.canonicalName.toLowerCase().includes(q) &&
         !item.source.toLowerCase().includes(q)) return false;
+      if (App.gpuSpecs && feat !== "all" && !App.gpuSpecs.matchesFeatureFilter(item.specs, feat)) return false;
       return true;
     });
 
     filtered.sort((a, b) => {
       if (sort === "value") return b.valueScore - a.valueScore;
       if (sort === "perf") return b.perfScore - a.perfScore;
+      if (sort === "feature") return (b.specs?.featureScore || 0) - (a.specs?.featureScore || 0);
       if (sort === "price-asc") return a.price - b.price;
       return b.price - a.price;
     });
@@ -165,6 +169,35 @@
       const tcTarget = item.tcUrl ||
         `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`;
 
+      const sp = item.specs;
+      const specChips = sp ? `
+        <div class="gpu-specs-row">
+          ${sp.vramDisplay && sp.vramDisplay !== "—" ? `<span class="spec-chip chip-vram" title="Video Memory">💾 ${esc(sp.vramDisplay)}</span>` : ""}
+          <span class="spec-chip chip-arch" title="GPU Architecture">${esc(sp.arch)}</span>
+          ${sp.hasDlss5
+          ? `<span class="spec-chip chip-dlss5" title="${esc(sp.dlss)}">⚡ ${esc(sp.dlss)}</span>`
+          : sp.hasDlss || (!sp.hasDlss && sp.dlss && sp.dlss !== "—")
+            ? `<span class="spec-chip" title="${esc(sp.dlss)}">${esc(sp.dlss)}</span>`
+            : ""}
+          ${sp.hasFrameGen ? `<span class="spec-chip chip-fg" title="Frame Generation">${esc(sp.frameGen)}</span>` : ""}
+          ${sp.hasRt ? `<span class="spec-chip chip-rt" title="${esc(sp.rtGen)}">${esc(sp.rtGen)}</span>` : ""}
+          ${sp.fp8Native
+          ? `<span class="spec-chip chip-fp8" title="${esc(sp.fp8)}">🧠 ${esc(sp.fp8Short)}</span>`
+          : ""}
+        </div>` : "";
+
+      const rtMetric = sp && sp.hasRt && sp.rtScore > 0 ? `
+        <div>
+          <div class="metric-label">${esc(i18n.t("metricRt"))}</div>
+          <div class="metric-val amber">${sp.rtScore.toFixed(1)}</div>
+        </div>` : "";
+
+      const featMetric = sp && sp.featureScore > 0 ? `
+        <div>
+          <div class="metric-label">${esc(i18n.t("metricFeature"))}</div>
+          <div class="metric-val accent">${sp.featureScore.toFixed(1)}</div>
+        </div>` : "";
+
       return `
         <article class="card">
           <div class="card-top">
@@ -175,6 +208,7 @@
             <div class="canonical">${esc(item.canonicalName)}</div>
             <div class="raw" title="${esc(item.title)}">${esc(item.title)}</div>
           </div>
+          ${specChips}
           <div class="metrics">
             <div>
               <div class="metric-label">${esc(i18n.t("metricPrice"))}</div>
@@ -188,6 +222,8 @@
               <div class="metric-label">${esc(i18n.t("metricValue"))}</div>
               <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
             </div>
+            ${rtMetric}
+            ${featMetric}
           </div>
           <div class="bar-bg" title="${item.perfScore}/100">
             <div class="bar" style="width:${Math.min(100, item.perfScore || 0)}%"></div>
@@ -227,6 +263,14 @@
     const maxScore = list[0]?.score || 100;
     els.tcGrid.innerHTML = list.map((g) => {
       const brandCls = g.brand === "NVIDIA" ? "nvidia" : g.brand === "AMD" ? "amd" : "other";
+      const sp = App.gpuSpecs ? App.gpuSpecs.resolveSpecs(g.name, g.name, g.score, null) : null;
+      const chips = sp ? [
+        sp.vramDisplay && sp.vramDisplay !== "—" ? `<span class="spec-chip chip-vram">💾 ${esc(sp.vramDisplay)}</span>` : "",
+        sp.hasDlss5 ? `<span class="spec-chip chip-dlss5">⚡ ${esc(sp.dlss)}</span>` : (sp.hasDlss || sp.dlss !== "—" ? `<span class="spec-chip">${esc(sp.dlss)}</span>` : ""),
+        sp.hasFrameGen ? `<span class="spec-chip chip-fg">${esc(sp.frameGen)}</span>` : "",
+        sp.hasRt ? `<span class="spec-chip chip-rt">${esc(sp.rtGen)}</span>` : "",
+        sp.fp8Native ? `<span class="spec-chip chip-fp8">🧠 ${esc(sp.fp8Short)}</span>` : ""
+      ].filter(Boolean).join("") : "";
       return `
         <div class="tc-card">
           <div class="tc-card-top">
@@ -239,6 +283,7 @@
           <div class="tc-bar-bg">
             <div class="tc-bar" style="width:${Math.round((g.score / maxScore) * 100)}%"></div>
           </div>
+          ${chips ? `<div class="gpu-specs-row tc-spec-row">${chips}</div>` : ""}
           <div class="tc-footer">
             <a class="link" style="font-size:.78rem" href="${esc(g.tcUrl)}" target="_blank" rel="noopener">View on Technical City ↗</a>
           </div>
@@ -603,7 +648,7 @@
     hideStatus();
   });
 
-  [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.matchedOnly].forEach((el) => {
+  [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterFeature, els.matchedOnly].forEach((el) => {
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
