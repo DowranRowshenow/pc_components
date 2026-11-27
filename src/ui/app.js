@@ -580,7 +580,10 @@
   els.btnFetch.addEventListener("click", fetchActiveBridges);
   els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
   els.btnAiSummary.addEventListener("click", runAiSummary);
-  els.btnDemo.addEventListener("click", () => processListings(bridgeManager.getAllDemoDataAll()));
+  els.btnDemo.addEventListener("click", () => {
+    els.settingsModal.classList.remove("open");
+    processListings(bridgeManager.getAllDemoDataAll());
+  });
   els.btnResetAiUsage.addEventListener("click", () => App.aiPromptFeed.clearUsage());
 
   els.btnBridges.addEventListener("click", () => { renderBridgeModal(); els.bridgeModal.classList.add("open"); });
