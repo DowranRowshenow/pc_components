@@ -111,6 +111,8 @@
     }
   ];
 
+  App.createGenericHtmlParser = createGenericHtmlParser;
+
   for (const s of STORES) {
     register({
       id: s.id,

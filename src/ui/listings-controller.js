@@ -1,0 +1,301 @@
+(function (App) {
+  "use strict";
+
+  /** Escape HTML special characters safely. */
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /** Set a status bar message inside a tab panel. */
+  function setStatus(statusEl, msg, type = "info", spinner = false) {
+    if (!statusEl) return;
+    statusEl.className = `status ${type}`;
+    statusEl.innerHTML = (spinner ? '<div class="spin"></div>' : "") + esc(msg);
+  }
+
+  function hideStatus(statusEl) {
+    if (statusEl) statusEl.className = "status";
+  }
+
+  /**
+   * Create a shared listings tab controller (used by both GPUs and CPUs).
+   * Eliminates duplication of stats, filtering, sorting, fetching, syncing, and AI summaries.
+   */
+  function createListingsController(opts) {
+    const {
+      category = "gpu",
+      els,
+      benchmarks,
+      bridgeManager,
+      normalizer,
+      getProxyBase,
+      matchesFeature,
+      renderSpecChips,
+      renderExtraMetrics,
+      stripBrandPrefix = (n) => n,
+      emptyTitleKey = "emptyTitle",
+      emptyDescKey = "emptyDesc",
+      emptyFilteredKey = "emptyFiltered",
+      onRenderBenchmarks,
+      onAfterLoad
+    } = opts;
+
+    const { i18n } = App;
+    let items = [];
+
+    function updateStats(list) {
+      els.sTotal.textContent = list.length;
+      const matched = list.filter((i) => i.matchType !== "none");
+      const pct = list.length ? Math.round((matched.length / list.length) * 100) : 0;
+      els.sMatched.textContent = `${matched.length} (${pct}%)`;
+      const best = [...matched].sort((a, b) => b.valueScore - a.valueScore)[0];
+      els.sBest.textContent = best ? stripBrandPrefix(best.canonicalName) : "—";
+      const avg = list.length ? Math.round(list.reduce((s, i) => s + i.price, 0) / list.length) : 0;
+      els.sAvg.textContent = avg ? `${avg.toLocaleString()} TMT` : "—";
+    }
+
+    function updateSourceFilter() {
+      const cur = els.filterSource.value;
+      const sources = [...new Set(items.map((i) => i.source))];
+      els.filterSource.innerHTML =
+        `<option value="all">${esc(i18n.t("filterAllSources"))}</option>` +
+        sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      if (sources.includes(cur)) els.filterSource.value = cur;
+    }
+
+    function getFilteredItems() {
+      const q = els.searchInput.value.trim().toLowerCase();
+      const brand = els.filterBrand.value;
+      const src = els.filterSource.value;
+      const sort = els.sortBy.value;
+      const cls = els.filterClass ? els.filterClass.value : "all";
+      const feat = els.filterFeature ? els.filterFeature.value : "all";
+      const matchOnly = els.matchedOnly.checked;
+
+      const filtered = items.filter((item) => {
+        if (matchOnly && item.matchType === "none") return false;
+        if (brand !== "all" && item.brand !== brand) return false;
+        if (src !== "all" && item.source !== src) return false;
+        if (cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) return false;
+        if (q && !item.title.toLowerCase().includes(q) &&
+          !item.canonicalName.toLowerCase().includes(q) &&
+          !item.source.toLowerCase().includes(q)) return false;
+        if (matchesFeature && feat !== "all" && !matchesFeature(item.specs, feat)) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === "value") return b.valueScore - a.valueScore;
+        if (sort === "perf") return b.perfScore - a.perfScore;
+        if (sort === "feature") return (b.specs?.featureScore || 0) - (a.specs?.featureScore || 0);
+        if (sort === "price-asc") return a.price - b.price;
+        return b.price - a.price;
+      });
+
+      return filtered;
+    }
+
+    function render() {
+      if (!items.length) {
+        updateStats([]);
+        els.grid.innerHTML = `<div class="empty"><h3>${esc(i18n.t(emptyTitleKey))}</h3><p>${esc(i18n.t(emptyDescKey))}</p></div>`;
+        return;
+      }
+
+      const filtered = getFilteredItems();
+      updateStats(filtered);
+      document.dispatchEvent(new CustomEvent("listings:updated", { detail: { category } }));
+
+      if (!filtered.length) {
+        els.grid.innerHTML = `<div class="empty"><p>${esc(i18n.t(emptyFilteredKey))}</p></div>`;
+        return;
+      }
+
+      els.grid.innerHTML = filtered.map((item, idx) => {
+        const badgeCls = item.matchType === "regex" ? "badge-regex" : item.matchType === "ai" ? "badge-ai" : "badge-none";
+        const badgeTxt = item.matchType === "regex"
+          ? `✓ ${i18n.t("badgeRegex")}`
+          : item.matchType === "ai"
+            ? `✦ ${i18n.t("badgeAi")}`
+            : `? ${i18n.t("badgeNone")}`;
+
+        const tcTarget = item.tcUrl ||
+          `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`;
+
+        const specChips = renderSpecChips ? renderSpecChips(item.specs, esc) : "";
+        const extraMetrics = renderExtraMetrics ? renderExtraMetrics(item.specs, esc, i18n) : "";
+
+        return `
+          <article class="card">
+            <div class="card-top">
+              <span class="rank">#${idx + 1}</span>
+              <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
+            </div>
+            <div>
+              <div class="canonical">${esc(item.canonicalName)}</div>
+              <div class="raw" title="${esc(item.title)}">${esc(item.title)}</div>
+            </div>
+            ${specChips}
+            <div class="metrics">
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricPrice"))}</div>
+                <div class="metric-val">${item.price.toLocaleString()} ${esc(item.currency)}</div>
+              </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricPerf"))}</div>
+                <div class="metric-val">${item.perfScore ? item.perfScore.toFixed(1) : "—"}</div>
+              </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricValue"))}</div>
+                <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
+              </div>
+              ${extraMetrics}
+            </div>
+            <div class="bar-bg" title="${item.perfScore}/100">
+              <div class="bar" style="width:${Math.min(100, item.perfScore || 0)}%"></div>
+            </div>
+            <div class="card-foot">
+              <span class="card-source">${esc(item.source)}</span>
+              <div class="card-actions">
+                <a class="btn btn-secondary btn-sm btn-card" href="${esc(tcTarget)}" target="_blank" rel="noopener" title="${esc(item.canonicalName)} — Technical City">📊 Technical City ↗</a>
+                <a class="btn btn-secondary btn-sm btn-card btn-card-primary" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(i18n.t("viewListing"))} ↗</a>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    async function processListings(raw) {
+      setStatus(els.status, i18n.t("statusNormalizing", { count: raw.length }), "info", true);
+      items = await normalizer.normalizeListings(raw);
+      updateStats(items);
+      updateSourceFilter();
+      render();
+      const matched = items.filter((i) => i.matchType !== "none").length;
+      setStatus(els.status, i18n.t("statusLoaded", { count: items.length, matched }), "ok");
+      if (typeof onAfterLoad === "function") onAfterLoad(items);
+      document.dispatchEvent(new CustomEvent("listings:updated", { detail: { category } }));
+    }
+
+    async function fetchActiveBridges() {
+      const enabled = bridgeManager.getAll().filter((b) => b.enabled);
+      if (!enabled.length) {
+        setStatus(els.status, "Enable at least one bridge in Bridge Manager first.", "error");
+        return;
+      }
+      els.btnFetch.disabled = true;
+      setStatus(els.status, i18n.t("statusFetching", { count: enabled.length }), "info", true);
+      try {
+        const { items: fetched, errors } = await bridgeManager.fetchAllActive(getProxyBase());
+        if (fetched.length) {
+          await processListings(fetched);
+          if (errors.length) {
+            const extra = errors.map((e) => `${e.name}: ${e.error}`).join("; ");
+            setStatus(els.status, `${els.status.textContent} (skipped: ${extra})`, "ok");
+          }
+        } else {
+          const errText = errors.map((e) => `${e.name}: ${e.error}`).join("; ") || "0 items found";
+          setStatus(els.status, `No items fetched (${errText}). Run launch_webview.bat for the automated relay.`, "error");
+        }
+      } finally {
+        els.btnFetch.disabled = false;
+      }
+    }
+
+    async function syncTechCity(silent = false, pages = 5) {
+      const syncFn = benchmarks.syncFromTechnicalCity || benchmarks.syncFromTechCity;
+      if (!syncFn) return;
+      els.btnSyncTc.disabled = true;
+      if (!silent) setStatus(els.status, "Syncing scores from Technical City…", "info", true);
+      try {
+        const { count, total } = await syncFn(getProxyBase(), pages);
+        if (count > 0) {
+          if (items.length) {
+            await processListings(items.map((i) => ({ ...i, matchType: undefined, perfScore: undefined, valueScore: undefined })));
+          }
+          setStatus(els.status, `Synced ${count} live scores (${total} total). Cache updated for 24h.`, "ok");
+          if (typeof onRenderBenchmarks === "function") onRenderBenchmarks();
+        } else if (!silent) {
+          setStatus(els.status, "Technical City sync returned 0 rows. Using built-in benchmarks.", "error");
+        }
+      } catch (err) {
+        if (!silent) setStatus(els.status, `Technical City sync failed: ${err.message}. Run launch_webview.bat for local relay.`, "error");
+      } finally {
+        els.btnSyncTc.disabled = false;
+      }
+    }
+
+    async function runAiSummary() {
+      if (!App.aiPromptFeed?.hasConfiguredEndpoint()) {
+        setStatus(els.status, "Add an AI API key in Settings → AI Providers & Endpoints to use AI Summary.", "error");
+        return;
+      }
+      const activeItems = getFilteredItems();
+      if (!activeItems.length) {
+        setStatus(els.status, items.length ? i18n.t(emptyFilteredKey) : "Load listings first (Fetch Active Bridges or Load Demo Data in Settings).", "error");
+        return;
+      }
+
+      els.btnAiSummary.disabled = true;
+      setStatus(els.status, "Generating AI buying summary…", "info", true);
+      try {
+        const sorted = [...activeItems].sort((a, b) => b.valueScore - a.valueScore);
+        const { text, usage, endpoint } = await App.aiPromptFeed.generateSummary(sorted, "", i18n.getLang(), category);
+        const tokText = usage?.totalTokenCount ? `${usage.totalTokenCount.toLocaleString()} tokens` : "";
+        const epText = endpoint ? `${endpoint.model}` : "";
+        els.aiSummaryBox.innerHTML = `
+          <div class="ai-summary-head">
+            <div>
+              <h3>✨ ${esc(i18n.t("aiSummaryTitle"))}</h3>
+              <div class="ai-summary-meta">${esc([epText, tokText].filter(Boolean).join(" · "))}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-close-summary">✕</button>
+          </div>
+          <div class="ai-summary-body">${esc(text)}</div>`;
+        els.aiSummaryBox.classList.add("open");
+        els.aiSummaryBox.querySelector(".btn-close-summary")?.addEventListener("click", () => els.aiSummaryBox.classList.remove("open"));
+        hideStatus(els.status);
+      } catch (err) {
+        setStatus(els.status, `AI Summary failed: ${err.message}`, "error");
+      } finally {
+        els.btnAiSummary.disabled = false;
+      }
+    }
+
+    function wireEvents() {
+      els.btnFetch.addEventListener("click", fetchActiveBridges);
+      els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
+      els.btnAiSummary.addEventListener("click", runAiSummary);
+
+      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly]
+        .filter(Boolean)
+        .forEach((el) => {
+          el.addEventListener("input", render);
+          el.addEventListener("change", render);
+        });
+
+      document.addEventListener("i18n:changed", () => {
+        updateSourceFilter();
+        render();
+      });
+    }
+
+    return {
+      getItems: () => items,
+      getFilteredItems,
+      render,
+      processListings,
+      fetchActiveBridges,
+      syncTechCity,
+      runAiSummary,
+      wireEvents,
+      setStatus: (msg, type, spin) => setStatus(els.status, msg, type, spin),
+      hideStatus: () => hideStatus(els.status)
+    };
+  }
+
+  App.uiHelpers = { esc, setStatus, hideStatus };
+  App.createListingsController = createListingsController;
+})((window.App = window.App || {}));

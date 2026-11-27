@@ -351,7 +351,7 @@
         `${idx + 1}. ${g.canonicalName} | Store: ${g.source} | Price: ${g.price} ${g.currency || "TMT"} | Perf: ${g.perfScore} | Value: ${g.valueScore.toFixed(2)} | Cond: ${g.condition} | Title: ${g.title}`
       );
       const text = [
-        `Loaded GPU Market Snapshot (${items.length} total listings, ${matched.length} matched to Technical City benchmarks):`,
+        `Loaded PC Hardware Market Snapshot (${items.length} total listings, ${matched.length} matched to Technical City benchmarks):`,
         ...lines
       ].join("\n");
 

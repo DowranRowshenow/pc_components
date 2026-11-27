@@ -44,12 +44,12 @@
         const body = typeof payload === "string"
           ? { contents: [{ parts: [{ text: payload }] }], generationConfig: genConfig }
           : {
-              contents: payload.contents,
-              ...(payload.systemInstruction
-                ? { system_instruction: { parts: [{ text: payload.systemInstruction }] } }
-                : {}),
-              generationConfig: genConfig
-            };
+            contents: payload.contents,
+            ...(payload.systemInstruction
+              ? { system_instruction: { parts: [{ text: payload.systemInstruction }] } }
+              : {}),
+            generationConfig: genConfig
+          };
 
         return fetch(url, {
           method: "POST",
@@ -381,13 +381,20 @@
   function buildBatchPrompt(titles, catalogNames, category = "gpu") {
     const numbered = titles.map((t, i) => `${i}: ${JSON.stringify(t)}`).join("\n");
     const catalog = catalogNames.join(", ");
+    const isCpu = category === "cpu";
+    const shorthandRule = isCpu
+      ? `- Expand shorthand: "12400f" -> "Intel Core i5-12400F", "14700k" -> "Intel Core i7-14700K", "R5 5600X" -> "AMD Ryzen 5 5600X", "7800x3d" -> "AMD Ryzen 7 7800X3D".`
+      : `- Expand shorthand: "1660s" -> "GTX 1660 Super", "2060s" -> "RTX 2060 Super", "5070ti" -> "RTX 5070 Ti", "RX5700XT" -> "RX 5700 XT".`;
+    const schemaExample = isCpu
+      ? `[{"index": 0, "canonicalName": "...", "condition": "new", "pcBundleOnly": false, "confidence": 0.95}]`
+      : `[{"index": 0, "canonicalName": "...", "vramGb": 8, "condition": "new", "pcBundleOnly": false, "confidence": 0.95}]`;
 
     return [
       `You are a PC hardware data normalizer for ${category.toUpperCase()} store listings.`,
       `Normalize each messy listing title into an exact canonical model from the ALLOWED_MODELS list below.`,
       ``,
       `Rules:`,
-      `- Expand shorthand: "1660s" -> "GTX 1660 Super", "2060s" -> "RTX 2060 Super", "5070ti" -> "RTX 5070 Ti", "RX5700XT" -> "RX 5700 XT".`,
+      shorthandRule,
       `- Detect condition: "б/у", "used", "b/u", "ulanylan" => "used", otherwise "new".`,
       `- Detect pcBundleOnly: true if title mentions "только в сборе", "с ПК", "bundle only", "diňe PK bilen".`,
       `- Set canonicalName to "UNKNOWN" if no model from ALLOWED_MODELS matches.`,
@@ -400,7 +407,7 @@
       numbered,
       ``,
       `OUTPUT_SCHEMA (JSON array):`,
-      `[{"index": 0, "canonicalName": "...", "vramGb": 8, "condition": "new", "pcBundleOnly": false, "confidence": 0.95}]`
+      schemaExample
     ].join("\n");
   }
 
@@ -427,7 +434,8 @@
     const resolved = new Map();
     if (!titles.length || !getOrderedCandidates(apiKey).length) return resolved;
 
-    const catalog = App.benchmarks.list;
+    const bench = options.benchmarks || App.benchmarks;
+    const catalog = bench.list;
     const catalogNames = catalog.map((g) => g.name);
     const byLowerName = new Map(catalog.map((g) => [g.name.toLowerCase(), g]));
     const batchSize = options.batchSize || DEFAULT_BATCH_SIZE;
@@ -443,10 +451,10 @@
           const rawName = String(item.canonicalName || "").trim();
           if (!rawName || rawName.toUpperCase() === "UNKNOWN") continue;
 
-          const gpu = byLowerName.get(rawName.toLowerCase()) || App.benchmarks.matchRegex(rawName);
-          if (gpu) {
+          const matched = byLowerName.get(rawName.toLowerCase()) || bench.matchRegex(rawName);
+          if (matched) {
             resolved.set(originalTitle, {
-              gpu,
+              gpu: matched,
               vramGb: Number(item.vramGb) || null,
               condition: item.condition === "used" ? "used" : "new",
               pcBundleOnly: Boolean(item.pcBundleOnly),
@@ -461,8 +469,9 @@
     return resolved;
   }
 
-  async function generateSummary(items, apiKey = "", lang = "en") {
-    if (!items.length) throw new Error("No GPU listings loaded to summarize.");
+  async function generateSummary(items, apiKey = "", lang = "en", category = "gpu") {
+    const label = category === "cpu" ? "CPU" : "GPU";
+    if (!items.length) throw new Error(`No ${label} listings loaded to summarize.`);
     const langNames = { en: "English", ru: "Russian", tm: "Turkmen", tr: "Turkish" };
     const targetLang = langNames[lang] || "English";
 
@@ -475,12 +484,17 @@
       source: it.source
     }));
 
+    const budgetHint = category === "cpu" ? "2500 TMT" : "4000 TMT";
+    const watchoutHint = category === "cpu"
+      ? `3. Watchouts (e.g. socket AM4 vs AM5 / LGA1700 vs LGA1851, DDR4 vs DDR5 memory requirements, "F" chips without iGPU, or used chips "Б/У").`
+      : `3. Watchouts (e.g. used cards "Б/У", or "только в сборе с ПК" / PC-bundle-only restrictions).`;
+
     const prompt = [
-      `Analyze these PC GPU store listings and write a concise, practical buying guide in ${targetLang}.`,
+      `Analyze these PC ${label} store listings and write a concise, practical buying guide in ${targetLang}.`,
       `Highlight:`,
       `1. Best Value (Performance / Price) pick and why.`,
-      `2. Best Budget pick (under 4000 TMT) and Best High-End pick.`,
-      `3. Watchouts (e.g. used cards "Б/У", or "только в сборе с ПК" / PC-bundle-only restrictions).`,
+      `2. Best Budget pick (under ${budgetHint}) and Best High-End pick.`,
+      watchoutHint,
       `Keep it under 180 words using clear bullet points.`,
       ``,
       `DATA:`,

@@ -1,0 +1,74 @@
+(function (App) {
+  "use strict";
+
+  const cpuBridge = App.cpuBridgeManager;
+  if (!cpuBridge) return;
+
+  // Reuse Ezber OpenCart HTML parser
+  App.bridgeManager && cpuBridge.register({
+    id: "ezber-cpu",
+    name: "Ezber (CPUs)",
+    defaultUrl: "https://ezber.com.tm/index.php?route=product/category&path=118&limit=100",
+    legacyUrls: ["https://ezber.com.tm/protsessory"],
+    enabled: true,
+    parseHtml: App.parseEzberHtml,
+    getDemoData() {
+      return [
+        { title: "Процессор AMD Ryzen 7 7800X3D AM5 OEM", price: 6900, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор Intel Core i5-14600KF LGA1700 TRAY", price: 4300, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор Intel Core i5-12400F LGA1700 TRAY", price: 1850, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор AMD Ryzen 5 5600X AM4 TRAY", price: 2150, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор Intel Core i7-14700K LGA1700 BOX", price: 7400, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор AMD Ryzen 5 7500F AM5 OEM", price: 2950, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор Intel Core i9-14900K LGA1700 BOX", price: 10200, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" },
+        { title: "Процессор AMD Ryzen 7 5700X3D AM4 TRAY", price: 3800, currency: "TMT", url: "https://ezber.com.tm/index.php?route=product/category&path=118", source: "ezber" }
+      ];
+    }
+  });
+
+  const OTHER_CPU_STORES = [
+    {
+      id: "tmcars-cpu",
+      name: "TMCars (CPUs)",
+      defaultUrl: "https://tmcars.info/",
+      enabled: false,
+      source: "tmcars",
+      demo: [
+        { title: "AMD Ryzen 5 5600 AM4 (новый)", price: 1950, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" },
+        { title: "Intel Core i5 13400F LGA1700 б/у", price: 2450, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" }
+      ]
+    },
+    {
+      id: "pixel-cpu",
+      name: "Pixel (CPUs)",
+      defaultUrl: "https://pixel.com.tm/",
+      enabled: false,
+      source: "pixel",
+      demo: [
+        { title: "AMD Ryzen 7 9800X3D AM5 BOX", price: 9600, currency: "TMT", url: "https://pixel.com.tm/", source: "pixel" }
+      ]
+    },
+    {
+      id: "sumbar-cpu",
+      name: "Sumbar Computer (CPUs)",
+      defaultUrl: "https://sumbar-computer.com/",
+      enabled: false,
+      source: "sumbar",
+      demo: [
+        { title: "Intel Core Ultra 7 265K LGA1851 BOX", price: 7800, currency: "TMT", url: "https://sumbar-computer.com/", source: "sumbar" },
+        { title: "AMD Ryzen 9 7950X AM5 BOX", price: 9200, currency: "TMT", url: "https://sumbar-computer.com/", source: "sumbar" }
+      ]
+    }
+  ];
+
+  for (const s of OTHER_CPU_STORES) {
+    cpuBridge.register({
+      id: s.id,
+      name: s.name,
+      defaultUrl: s.defaultUrl,
+      enabled: s.enabled,
+      parseHtml: App.createGenericHtmlParser(s.source),
+      getDemoData: () => s.demo
+    });
+  }
+})((window.App = window.App || {}));

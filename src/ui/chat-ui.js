@@ -100,7 +100,12 @@
     }
 
     function getListings() {
-      return typeof App.getLoadedListings === "function" ? App.getLoadedListings() : [];
+      const cpuActive = document.getElementById("tab-cpus")?.classList.contains("active");
+      const gpus = typeof App.getLoadedListings === "function" ? App.getLoadedListings() : [];
+      const cpus = typeof App.getLoadedCpuListings === "function" ? App.getLoadedCpuListings() : [];
+      if (cpuActive && cpus.length) return cpus;
+      if (cpus.length && !gpus.length) return cpus;
+      return gpus;
     }
 
     function setBranchMode(parentId, prefillText = "") {

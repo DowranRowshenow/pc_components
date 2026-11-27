@@ -139,8 +139,28 @@
     return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  // ─── Canonical dedupe key (strips brand prefix + case/punctuation) ─────────
+  function normGpuKey(name = "") {
+    return String(name)
+      .toLowerCase()
+      .replace(/\b(nvidia|geforce|amd|radeon|intel|arc)\b/gi, "")
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  function dedupeGpuList(list) {
+    const out = [];
+    const seen = new Set();
+    for (const item of list) {
+      const k = normGpuKey(item.name);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(item);
+    }
+    return out;
+  }
+
   function rebuildMatchers(list) {
-    activeList = list.map((g) => ({
+    activeList = dedupeGpuList(list).map((g) => ({
       ...g,
       brand: g.brand || detectBrand(g.name),
       aliases: g.aliases || buildAliases(g.name),
@@ -209,15 +229,17 @@
       if (!res.ok) throw new Error(`Technical City HTTP ${res.status}`);
       const html = await res.text();
       for (const r of parseTcHtml(html)) {
-        if (!seen.has(r.name)) { seen.add(r.name); all.push(r); }
+        const k = normGpuKey(r.name);
+        if (k && !seen.has(k)) { seen.add(k); all.push(r); }
       }
     }
 
     if (all.length > 20) {
-      // Merge: live list first, then fill in base models not found live
+      // Merge: live list first, then fill in base models not found live (case/brand-insensitive)
       const merged = [...all];
       for (const b of BASE) {
-        if (!seen.has(b.name)) merged.push(b);
+        const k = normGpuKey(b.name);
+        if (k && !seen.has(k)) { seen.add(k); merged.push(b); }
       }
       rebuildMatchers(merged);
       try {

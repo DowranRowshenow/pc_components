@@ -61,6 +61,8 @@
     ];
   }
 
+  App.parseEzberHtml = parseHtml;
+
   App.bridgeManager.register({
     id: "ezber",
     name: "Ezber",

@@ -43,6 +43,7 @@
     <!-- ── Tabs ─────────────────────────────────────────────────────────── -->
     <nav class="tabs">
       <button class="tab-btn active" data-tab="listings" data-i18n="tabListings">GPU Listings</button>
+      <button class="tab-btn" data-tab="cpus" data-i18n="tabCpus">CPU Listings</button>
       <button class="tab-btn" data-tab="benchmarks" data-i18n="tabBenchmarks">Benchmarks</button>
       <button class="tab-btn" data-tab="ai" data-i18n="tabAiUsage">AI Usage</button>
     </nav>
@@ -127,15 +128,110 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: CPU LISTINGS
+    ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-cpus" class="tab-panel">
+
+      <!-- Action Buttons -->
+      <div class="action-bar">
+        <button id="btnCpuFetch" class="btn btn-primary">🔄 <span data-i18n="btnFetch">Fetch Active Bridges</span></button>
+        <button id="btnCpuSyncTc" class="btn btn-secondary">📡 <span data-i18n="btnSyncTechCityCpu">Sync Technical City (CPU)</span></button>
+        <button id="btnCpuAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI Summary</span></button>
+        <button id="btnCpuBridges" class="btn btn-secondary">🔗 <span data-i18n="btnCpuBridges">CPU Bridge Manager</span></button>
+      </div>
+
+      <!-- Status bar -->
+      <div id="cpuStatus" class="status"></div>
+
+      <!-- AI Summary Box -->
+      <section id="cpuAiSummaryBox" class="ai-summary"></section>
+
+      <!-- Stats -->
+      <section class="stats" style="margin-top:14px">
+        <div class="stat">
+          <div class="stat-label" data-i18n="statTotal">Total Listings</div>
+          <div class="stat-value" id="sCpuTotal">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" data-i18n="statMatched">Matched to Benchmarks</div>
+          <div class="stat-value" id="sCpuMatched">0</div>
+        </div>
+        <div class="stat hi">
+          <div class="stat-label">🏆 <span data-i18n="statBestCpu">Best Value CPU</span></div>
+          <div class="stat-value" id="sCpuBest">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" data-i18n="statAvg">Average Price</div>
+          <div class="stat-value" id="sCpuAvg">—</div>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="controls">
+        <input id="cpuSearchInput" class="search" type="text"
+          data-i18n-placeholder="cpuSearchPlaceholder"
+          placeholder="Search CPU model, title, or store..." />
+        <select id="cpuFilterBrand">
+          <option value="all" data-i18n="filterAllBrands">All Brands</option>
+          <option value="Intel">Intel</option>
+          <option value="AMD">AMD</option>
+        </select>
+        <select id="cpuFilterClass">
+          <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop Only</option>
+          <option value="all"     data-i18n="cpuClassAll">Desktop + Server</option>
+          <option value="server"  data-i18n="cpuClassServer">Server (Xeon / EPYC)</option>
+        </select>
+        <select id="cpuFilterSource">
+          <option value="all" data-i18n="filterAllSources">All Sources</option>
+        </select>
+        <select id="cpuSortBy">
+          <option value="value"      data-i18n="sortValue">Best Value (Perf / Price)</option>
+          <option value="perf"       data-i18n="sortPerf">Highest Performance</option>
+          <option value="feature"    data-i18n="sortFeature">Feature Score</option>
+          <option value="price-asc"  data-i18n="sortPriceAsc">Price: Low → High</option>
+          <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+        </select>
+        <select id="cpuFilterFeature">
+          <option value="all"     data-i18n="filterAllFeatures">All Features</option>
+          <option value="x3d"     data-i18n="cpuFilterX3d">3D V-Cache (X3D)</option>
+          <option value="igpu"    data-i18n="cpuFilterIgpu">Integrated GPU</option>
+          <option value="ddr5"    data-i18n="cpuFilterDdr5">DDR5 Support</option>
+          <option value="pcie5"   data-i18n="cpuFilterPcie5">PCIe 5.0</option>
+          <option value="c8plus"  data-i18n="cpuFilter8c">8+ Cores</option>
+          <option value="c12plus" data-i18n="cpuFilter12c">12+ Cores</option>
+          <option value="c16plus" data-i18n="cpuFilter16c">16+ Cores</option>
+          <option value="zen5"    data-i18n="cpuFilterZen5">AMD Zen 5</option>
+          <option value="zen4"    data-i18n="cpuFilterZen4">AMD Zen 4</option>
+        </select>
+        <label class="chk-label">
+          <input type="checkbox" id="cpuMatchedOnly" />
+          <span data-i18n="matchedOnly">Matched only</span>
+        </label>
+      </section>
+
+      <!-- Results -->
+      <main id="cpuGrid" class="grid"></main>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
          TAB: BENCHMARKS (Technical City data)
     ══════════════════════════════════════════════════════════════════════ -->
     <div id="tab-benchmarks" class="tab-panel">
       <div class="tc-controls">
-        <input id="tcSearch" class="tc-search search" type="text" placeholder="Search GPU…" />
+        <select id="tcCategory">
+          <option value="gpu" data-i18n="tcCatGpus">GPUs</option>
+          <option value="cpu" data-i18n="tcCatCpus">CPUs</option>
+        </select>
+        <input id="tcSearch" class="tc-search search" type="text" placeholder="Search…" />
         <select id="tcFilterBrand">
           <option value="all">All Brands</option>
           <option value="NVIDIA">NVIDIA</option>
           <option value="AMD">AMD</option>
+        </select>
+        <select id="tcFilterClass" style="display:none">
+          <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop Only</option>
+          <option value="all"     data-i18n="cpuClassAll">Desktop + Server</option>
+          <option value="server"  data-i18n="cpuClassServer">Server (Xeon / EPYC)</option>
         </select>
         <div id="tcCacheInfo" class="cache-info"></div>
       </div>
@@ -232,7 +328,7 @@
 <div id="bridgeModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal">
     <div class="modal-header">
-      <h2 data-i18n="bridgeModalTitle">Bridge Manager</h2>
+      <h2 id="bridgeModalTitle" data-i18n="bridgeModalTitle">Bridge Manager</h2>
       <button id="btnCloseBridge" class="btn btn-ghost btn-sm">✕</button>
     </div>
     <div class="modal-body">
@@ -254,50 +350,121 @@
 
 <!-- ── Settings Modal ───────────────────────────────────────────────────── -->
 <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
-  <div class="modal">
+  <div class="modal modal-settings">
     <div class="modal-header">
-      <h2 data-i18n="navSettings">Settings</h2>
-      <button id="btnCloseSettings" class="btn btn-ghost btn-sm">✕</button>
+      <div class="settings-title-wrap">
+        <span class="settings-title-icon">⚙️</span>
+        <div>
+          <h2 data-i18n="navSettings">Settings</h2>
+          <p class="settings-subtitle">Configure AI keys, proxy relay, and local caches</p>
+        </div>
+      </div>
+      <button id="btnCloseSettings" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
     </div>
-    <div class="modal-body">
 
-      <div class="settings-section">
-        <h3 data-i18n="settingsProxy">Proxy / Relay</h3>
-        <div class="field">
-          <label data-i18n="configCors">CORS Proxy used for fetching</label>
-          <select id="corsProxy">
-            <option value="http://localhost:8787/api/proxy?url=" data-i18n="configCorsLocal">Local Relay (launch_webview.bat) ← recommended</option>
-            <option value="" data-i18n="configCorsDirect">Direct (No Proxy — CORS may block)</option>
-          </select>
-        </div>
+    <div class="settings-shell">
+      <aside class="settings-nav" role="tablist" aria-label="Settings sections">
+        <button type="button" class="settings-nav-btn active" data-spane="ai">
+          <span>🤖</span><span>AI Providers</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-spane="network">
+          <span>🌐</span><span data-i18n="settingsProxy">Proxy / Relay</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-spane="cache">
+          <span>💾</span><span data-i18n="settingsCache">Cache &amp; Data</span>
+        </button>
+      </aside>
+
+      <div class="settings-content">
+        <!-- Pane: AI Providers -->
+        <section id="spane-ai" class="settings-pane active">
+          <div class="settings-pane-head">
+            <div>
+              <h3>AI Providers &amp; Endpoints</h3>
+              <p class="settings-hint">
+                Get a free Gemini key at <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link">aistudio.google.com</a>.
+                Enabled endpoints fail over automatically.
+              </p>
+            </div>
+            <button id="btnAddEndpoint" class="btn btn-primary btn-sm">+ Add Endpoint</button>
+          </div>
+          <div id="aiEndpointList" class="ep-list"></div>
+        </section>
+
+        <!-- Pane: Network & Proxy -->
+        <section id="spane-network" class="settings-pane">
+          <div class="settings-pane-head">
+            <div>
+              <h3 data-i18n="settingsProxy">Proxy / Relay</h3>
+              <p class="settings-hint">Used to fetch store listings and Technical City benchmarks without CORS blocks.</p>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="field">
+              <label data-i18n="configCors">CORS Proxy used for fetching</label>
+              <select id="corsProxy">
+                <option value="http://localhost:8787/api/proxy?url=" data-i18n="configCorsLocal">Local Relay (launch_webview.bat) ← recommended</option>
+                <option value="" data-i18n="configCorsDirect">Direct (No Proxy — CORS may block)</option>
+              </select>
+            </div>
+            <div id="settingsRelayStatus" class="settings-relay-pill"></div>
+          </div>
+        </section>
+
+        <!-- Pane: Cache & Data -->
+        <section id="spane-cache" class="settings-pane">
+          <div class="settings-pane-head">
+            <div>
+              <h3 data-i18n="settingsCache">Cache &amp; Demo Data</h3>
+              <p class="settings-hint">Inspect or clear locally cached benchmarks, store listings, and AI history.</p>
+            </div>
+          </div>
+
+          <div class="cache-list">
+            <div class="cache-row">
+              <div class="cache-row-info">
+                <div class="cache-row-title">Technical City Benchmarks</div>
+                <div id="cacheTcStatus" class="cache-row-meta">—</div>
+              </div>
+              <button id="btnClearTcCache" class="btn btn-secondary btn-sm" data-i18n="clearTcCache">Clear</button>
+            </div>
+            <div class="cache-row">
+              <div class="cache-row-info">
+                <div class="cache-row-title">Store Listings Cache</div>
+                <div id="cacheStoreStatus" class="cache-row-meta">—</div>
+              </div>
+              <button id="btnClearStoreCache" class="btn btn-secondary btn-sm" data-i18n="clearStoreCache">Clear</button>
+            </div>
+            <div class="cache-row">
+              <div class="cache-row-info">
+                <div class="cache-row-title">AI Title Normalization Cache</div>
+                <div id="cacheAiStatus" class="cache-row-meta">Cached model mappings</div>
+              </div>
+              <button id="btnClearAiCache" class="btn btn-secondary btn-sm" data-i18n="clearAiCache">Clear</button>
+            </div>
+            <div class="cache-row">
+              <div class="cache-row-info">
+                <div class="cache-row-title">AI Chat Tree History</div>
+                <div id="cacheChatStatus" class="cache-row-meta">—</div>
+              </div>
+              <button id="btnClearChatSettings" class="btn btn-secondary btn-sm" data-i18n="clearChatCache">Clear</button>
+            </div>
+          </div>
+
+          <div class="settings-demo-card">
+            <div>
+              <div class="cache-row-title">Preview with Sample Listings</div>
+              <div class="cache-row-meta">Loads sample GPU &amp; CPU store listings without needing live scraping.</div>
+            </div>
+            <button id="btnDemo" class="btn btn-secondary btn-sm">🎲 <span data-i18n="btnDemo">Load Demo Data</span></button>
+          </div>
+          <div id="cacheInfo" style="display:none"></div>
+        </section>
       </div>
-
-      <div class="settings-section">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
-          <h3 style="margin:0">AI Providers &amp; Endpoints</h3>
-          <button id="btnAddEndpoint" class="btn btn-secondary btn-sm">+ Add Endpoint</button>
-        </div>
-        <div id="aiEndpointList" class="ep-list"></div>
-        <p class="cache-info" style="margin-top:8px">
-          Get a free Gemini key at <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link">aistudio.google.com</a>.
-          Keys &amp; endpoints are saved locally in your browser. Active endpoint fails over automatically to other enabled endpoints if needed.
-        </p>
-      </div>
-
-      <div class="settings-section">
-        <h3 data-i18n="settingsCache">Cache</h3>
-        <div id="cacheInfo" class="cache-info"></div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-          <button id="btnClearTcCache" class="btn btn-secondary btn-sm" data-i18n="clearTcCache">Clear Technical City Cache</button>
-          <button id="btnClearStoreCache" class="btn btn-secondary btn-sm" data-i18n="clearStoreCache">Clear Store Cache</button>
-          <button id="btnClearAiCache" class="btn btn-secondary btn-sm" data-i18n="clearAiCache">Clear AI Cache</button>
-          <button id="btnClearChatSettings" class="btn btn-secondary btn-sm" data-i18n="clearChatCache">Clear Chat Cache</button>
-          <button id="btnDemo" class="btn btn-secondary btn-sm">🎲 <span data-i18n="btnDemo">Load Demo Data</span></button>
-        </div>
-      </div>
-
     </div>
+
     <div class="modal-footer">
+      <span class="settings-footer-note">Settings are stored locally in your browser</span>
       <button id="btnSaveSettings" class="btn btn-primary" data-i18n="saveSettings">Save &amp; Close</button>
     </div>
   </div>
@@ -307,13 +474,18 @@
 <script src="src/core/i18n.js"></script>
 <script src="src/core/theme.js"></script>
 <script src="src/core/benchmarks.js"></script>
+<script src="src/core/cpu-benchmarks.js"></script>
 <script src="src/core/gpu-specs.js"></script>
+<script src="src/core/cpu-specs.js"></script>
 <script src="src/core/ai-prompt-feed.js"></script>
 <script src="src/core/ai-chat.js"></script>
 <script src="src/core/normalizer.js"></script>
 <script src="src/core/bridge-manager.js"></script>
 <script src="src/bridges/ezber.js"></script>
 <script src="src/bridges/other-stores.js"></script>
+<script src="src/bridges/cpu-stores.js"></script>
+<script src="src/ui/listings-controller.js"></script>
+<script src="src/ui/cpu-ui.js"></script>
 <script src="src/ui/app.js"></script>
 <script src="src/ui/chat-ui.js"></script>
 <script src="src/desktop/electron.js"></script>
