@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPU Value Ranker</title>
+  <link rel="icon" href="logo.ico" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/electron.css" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ── Top Bar ──────────────────────────────────────────────────────────── -->
+  <header class="topbar">
+    <div class="brand">
+      <span>⚡</span>
+      <h1><span data-i18n="appTitle">GPU Value Ranker</span></h1>
+    </div>
+    <div class="topbar-tools">
+      <select id="langSelect" class="select-pill" aria-label="Language">
+        <option value="en">🇬🇧 EN</option>
+        <option value="ru">🇷🇺 RU</option>
+        <option value="tm">🇹🇲 TM</option>
+        <option value="tr">🇹🇷 TR</option>
+      </select>
+      <button id="btnSettings" class="btn btn-secondary btn-sm">⚙️ <span data-i18n="navSettings">Settings</span></button>
+      <button id="btnTheme" class="btn btn-secondary btn-sm">🌙</button>
+    </div>
+  </header>
+
+  <!-- ── Page content ─────────────────────────────────────────────────────── -->
+  <div class="wrap">
+
+    <!-- Relay banner (shown if NOT served from localhost) -->
+    <div id="relayBanner" class="relay-banner">
+      ⚠️ <strong data-i18n="bannerTitle">Live fetching requires the relay.</strong>
+      <span data-i18n="bannerDesc">Double-click <code>launch_webview.bat</code>, then open <a href="http://localhost:8787" class="link" target="_blank">http://localhost:8787</a></span>
+    </div>
+
+    <!-- ── Tabs ─────────────────────────────────────────────────────────── -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="listings" data-i18n="tabListings">GPU Listings</button>
+      <button class="tab-btn" data-tab="benchmarks" data-i18n="tabBenchmarks">Benchmarks</button>
+      <button class="tab-btn" data-tab="ai" data-i18n="tabAiUsage">AI Usage</button>
+    </nav>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: GPU LISTINGS
+    ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-listings" class="tab-panel active">
+
+      <!-- Action Buttons -->
+      <div class="action-bar">
+        <button id="btnFetch" class="btn btn-primary">🔄 <span data-i18n="btnFetch">Fetch Active Bridges</span></button>
+        <button id="btnSyncTc" class="btn btn-secondary">📡 <span data-i18n="btnSyncTechCity">Sync Technical City</span></button>
+        <button id="btnAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI Summary</span></button>
+        <button id="btnBridges" class="btn btn-secondary">🔗 <span data-i18n="btnBridges">Bridge Manager</span></button>
+        <button id="btnDemo" class="btn btn-secondary">🎲 <span data-i18n="btnDemo">Load Demo Data</span></button>
+      </div>
+
+      <!-- Status bar -->
+      <div id="status" class="status"></div>
+
+      <!-- AI Summary Box -->
+      <section id="aiSummaryBox" class="ai-summary"></section>
+
+      <!-- Stats -->
+      <section class="stats" style="margin-top:14px">
+        <div class="stat">
+          <div class="stat-label" data-i18n="statTotal">Total Listings</div>
+          <div class="stat-value" id="sTotal">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" data-i18n="statMatched">Matched to Benchmarks</div>
+          <div class="stat-value" id="sMatched">0</div>
+        </div>
+        <div class="stat hi">
+          <div class="stat-label">🏆 <span data-i18n="statBest">Best Value GPU</span></div>
+          <div class="stat-value" id="sBest">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" data-i18n="statAvg">Average Price</div>
+          <div class="stat-value" id="sAvg">—</div>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="controls">
+        <input id="searchInput" class="search" type="text"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder="Search GPU model, title, or store..." />
+        <select id="filterBrand">
+          <option value="all" data-i18n="filterAllBrands">All Brands</option>
+          <option value="NVIDIA">NVIDIA</option>
+          <option value="AMD">AMD</option>
+        </select>
+        <select id="filterSource">
+          <option value="all" data-i18n="filterAllSources">All Sources</option>
+        </select>
+        <select id="sortBy">
+          <option value="value"      data-i18n="sortValue">Best Value (Perf / Price)</option>
+          <option value="perf"       data-i18n="sortPerf">Highest Performance</option>
+          <option value="price-asc"  data-i18n="sortPriceAsc">Price: Low → High</option>
+          <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+        </select>
+        <label class="chk-label">
+          <input type="checkbox" id="matchedOnly" />
+          <span data-i18n="matchedOnly">Matched only</span>
+        </label>
+      </section>
+
+      <!-- Results -->
+      <main id="grid" class="grid"></main>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: BENCHMARKS (Technical City data)
+    ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-benchmarks" class="tab-panel">
+      <div class="tc-controls">
+        <input id="tcSearch" class="tc-search search" type="text" placeholder="Search GPU…" />
+        <select id="tcFilterBrand">
+          <option value="all">All Brands</option>
+          <option value="NVIDIA">NVIDIA</option>
+          <option value="AMD">AMD</option>
+        </select>
+        <div id="tcCacheInfo" class="cache-info"></div>
+      </div>
+      <div id="tcGrid" class="tc-grid"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: AI USAGE & QUOTA
+    ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-ai" class="tab-panel">
+      <div class="ai-usage-top">
+        <div class="field" style="max-width:260px">
+          <label for="aiDailyBudget" data-i18n="aiDailyBudget">Daily Token Budget (Free Tier)</label>
+          <input id="aiDailyBudget" type="number" min="1000" step="10000" value="1000000" />
+        </div>
+        <button id="btnResetAiUsage" class="btn btn-secondary btn-sm" data-i18n="aiResetUsage">Reset Usage Log</button>
+      </div>
+      <div id="aiUsageStats" class="stats"></div>
+      <div id="aiQuotaBars" class="ai-quota-card"></div>
+      <div class="ai-history-card">
+        <h3 data-i18n="aiHistory">Recent API Calls</h3>
+        <div id="aiHistoryList" class="ai-history-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /.wrap -->
+</div><!-- /.app-shell -->
+
+<!-- ── Bridge Manager Modal ─────────────────────────────────────────────── -->
+<div id="bridgeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 data-i18n="bridgeModalTitle">Bridge Manager</h2>
+      <button id="btnCloseBridge" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.83rem;color:var(--muted)" data-i18n="bridgeModalDesc">
+        Enable/disable scrapers, edit URLs, and test connectivity.
+      </p>
+      <!-- Proxy selector inside bridge modal for testing -->
+      <div class="field">
+        <label data-i18n="configCors">Test via Proxy</label>
+        <select id="bridgeTestProxy">
+          <option value="http://localhost:8787/api/proxy?url=" data-i18n="configCorsLocal">Local Relay (launch_webview.bat)</option>
+          <option value="" data-i18n="configCorsDirect">Direct (No Proxy)</option>
+        </select>
+      </div>
+      <div id="bridgeList" style="display:flex;flex-direction:column;gap:10px;margin-top:4px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Settings Modal ───────────────────────────────────────────────────── -->
+<div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 data-i18n="navSettings">Settings</h2>
+      <button id="btnCloseSettings" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="settings-section">
+        <h3 data-i18n="settingsProxy">Proxy / Relay</h3>
+        <div class="field">
+          <label data-i18n="configCors">CORS Proxy used for fetching</label>
+          <select id="corsProxy">
+            <option value="http://localhost:8787/api/proxy?url=" data-i18n="configCorsLocal">Local Relay (launch_webview.bat) ← recommended</option>
+            <option value="" data-i18n="configCorsDirect">Direct (No Proxy — CORS may block)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">AI Providers &amp; Endpoints</h3>
+          <button id="btnAddEndpoint" class="btn btn-secondary btn-sm">+ Add Endpoint</button>
+        </div>
+        <div id="aiEndpointList" class="ep-list"></div>
+        <p class="cache-info" style="margin-top:8px">
+          Get a free Gemini key at <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link">aistudio.google.com</a>.
+          Keys &amp; endpoints are saved locally in your browser. Active endpoint fails over automatically to other enabled endpoints if needed.
+        </p>
+      </div>
+
+      <div class="settings-section">
+        <h3 data-i18n="settingsCache">Cache</h3>
+        <div id="cacheInfo" class="cache-info"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button id="btnClearTcCache" class="btn btn-secondary btn-sm" data-i18n="clearTcCache">Clear Technical City Cache</button>
+          <button id="btnClearStoreCache" class="btn btn-secondary btn-sm" data-i18n="clearStoreCache">Clear Store Cache</button>
+          <button id="btnClearAiCache" class="btn btn-secondary btn-sm" data-i18n="clearAiCache">Clear AI Cache</button>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button id="btnSaveSettings" class="btn btn-primary" data-i18n="saveSettings">Save &amp; Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Scripts (classic non-module so file:// works) ────────────────────── -->
+<script src="src/core/i18n.js"></script>
+<script src="src/core/theme.js"></script>
+<script src="src/core/benchmarks.js"></script>
+<script src="src/core/ai-prompt-feed.js"></script>
+<script src="src/core/normalizer.js"></script>
+<script src="src/core/bridge-manager.js"></script>
+<script src="src/bridges/ezber.js"></script>
+<script src="src/bridges/other-stores.js"></script>
+<script src="src/ui/app.js"></script>
+<script src="src/desktop/electron.js"></script>
+</body>
+</html>

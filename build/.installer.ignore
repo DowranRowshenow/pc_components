@@ -1,0 +1,15 @@
+dist/
+build/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.env
+.git_vault
+vault.blob
+git_vault/
+Readme.md
+TODO.md
+installer.ps1
+portable_builder.ps1
+.installer.ignore

@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Native Desktop App Feel (electron.css)
+   ========================================================================== */
+
+*, *::before, *::after {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Allow text selection in inputs and on GPU titles/names */
+input,
+textarea,
+[contenteditable="true"],
+.selectable,
+.selectable *,
+.canonical,
+.raw,
+.tc-name {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* Prevent dragging links/images/buttons */
+img, a, button, svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* Desktop app cursors */
+html, body {
+  cursor: default;
+}
+
+button, a, select, input[type="checkbox"], input[type="radio"], .btn, .tab-btn, .chk-label {
+  cursor: pointer;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="url"],
+input[type="search"],
+textarea {
+  cursor: text;
+}
