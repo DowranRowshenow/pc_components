@@ -15,17 +15,24 @@
   function createBridgeManager({ configKey, cacheKey, cacheTtl = DEFAULT_CACHE_TTL }) {
     const registry = new Map();
 
+    function getActiveSignature() {
+      return getAll().filter((b) => b.enabled).map((b) => b.id).sort().join(",");
+    }
+
     function loadStoreCache() {
       try {
         const raw = JSON.parse(localStorage.getItem(cacheKey) || "null");
-        if (raw?.items?.length && Date.now() - raw.ts < cacheTtl) return raw;
+        if (raw?.items?.length && Date.now() - raw.ts < cacheTtl) {
+          if (!raw.activeIds || raw.activeIds !== getActiveSignature()) return null;
+          return raw;
+        }
       } catch { /* corrupt */ }
       return null;
     }
 
     function saveStoreCache(items) {
       try {
-        localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items }));
+        localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), activeIds: getActiveSignature(), items }));
       } catch { /* quota */ }
     }
 
@@ -42,10 +49,11 @@
     function register(bridge) {
       const saved = loadSavedConfig()[bridge.id];
       const legacySet = new Set(bridge.legacyUrls || []);
-      const savedUrl = saved?.url && !legacySet.has(saved.url) ? saved.url : bridge.defaultUrl;
+      const hasLegacyUrl = Boolean(saved?.url && legacySet.has(saved.url));
+      const savedUrl = saved?.url && !hasLegacyUrl ? saved.url : bridge.defaultUrl;
       registry.set(bridge.id, {
         ...bridge,
-        enabled: saved?.enabled ?? bridge.enabled ?? false,
+        enabled: hasLegacyUrl ? (bridge.enabled ?? false) : (saved?.enabled ?? bridge.enabled ?? false),
         url: savedUrl
       });
     }

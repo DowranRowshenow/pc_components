@@ -26,6 +26,45 @@
     }
   });
 
+  if (App.parseRestartHtml) {
+    cpuBridge.register({
+      id: "restart-cpu",
+      name: "Restart Computer (CPUs)",
+      defaultUrl: "https://restart.com.tm/electronics?limit=100",
+      legacyUrls: ["https://restart.com.tm/", "https://restart.com.tm/electronics"],
+      enabled: true,
+      parseHtml: (html, baseUrl) => App.parseRestartHtml(html, baseUrl),
+      getDemoData() {
+        return [
+          { title: "Процессор Intel Core i5-14400F LGA1700", price: 2900, currency: "TMT", url: "https://restart.com.tm/electronics?limit=100", source: "restart" },
+          { title: "Процессор Intel Core i5-12400F LGA1700", price: 2500, currency: "TMT", url: "https://restart.com.tm/electronics?limit=100", source: "restart" },
+          { title: "Процессор Intel Core Ultra 7 265F LGA1851", price: 6900, currency: "TMT", url: "https://restart.com.tm/electronics?limit=100", source: "restart" },
+          { title: "Процессор Intel Core i7-13700F LGA 1700", price: 6100, currency: "TMT", url: "https://restart.com.tm/electronics?limit=100", source: "restart" }
+        ];
+      }
+    });
+  }
+
+  const PIXEL_CPU_EXCLUDE_RE = /(?:^|[\s,|(/])(рамка\s+для\s+сокета|термопаста|thermal\s*paste|contact\s*frame)(?=$|[\s,.)|/])/i;
+
+  if (App.createUniShopParser) {
+    cpuBridge.register({
+      id: "pixel-cpu",
+      name: "Pixel (CPUs)",
+      defaultUrl: "https://pixel.com.tm/index.php?route=product/category&path=114_57&limit=100",
+      legacyUrls: ["https://pixel.com.tm/"],
+      enabled: true,
+      parseHtml: App.createUniShopParser({ source: "pixel", excludeRe: PIXEL_CPU_EXCLUDE_RE }),
+      getDemoData() {
+        return [
+          { title: "Процессор | AMD Ryzen 5 7500F | AM5 | аналог i5-14400F", price: 2500, currency: "TMT", url: "https://pixel.com.tm/index.php?route=product/category&path=114_57&limit=100", source: "pixel" },
+          { title: "Процессор | AMD Ryzen 5 5600X | AM4 | аналог i5-12400", price: 2600, currency: "TMT", url: "https://pixel.com.tm/index.php?route=product/category&path=114_57&limit=100", source: "pixel" },
+          { title: "Процессор | Intel Core i5-14400F | LGA1700", price: 2900, currency: "TMT", url: "https://pixel.com.tm/index.php?route=product/category&path=114_57&limit=100", source: "pixel" }
+        ];
+      }
+    });
+  }
+
   const OTHER_CPU_STORES = [
     {
       id: "tmcars-cpu",
@@ -36,16 +75,6 @@
       demo: [
         { title: "AMD Ryzen 5 5600 AM4 (новый)", price: 1950, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" },
         { title: "Intel Core i5 13400F LGA1700 б/у", price: 2450, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" }
-      ]
-    },
-    {
-      id: "pixel-cpu",
-      name: "Pixel (CPUs)",
-      defaultUrl: "https://pixel.com.tm/",
-      enabled: false,
-      source: "pixel",
-      demo: [
-        { title: "AMD Ryzen 7 9800X3D AM5 BOX", price: 9600, currency: "TMT", url: "https://pixel.com.tm/", source: "pixel" }
       ]
     },
     {

@@ -40,6 +40,10 @@
   // ─── Normalize messy titles before matching ────────────────────────────────
   function normalizeTitle(title) {
     return title
+      // Strip store comparison notes like "(аналог GTX 1060)" or "| аналог RTX 3060"
+      .replace(/\(\s*\u0430\u043d\u0430\u043b\u043e\u0433[^)]*\)/gi, " ")
+      .replace(/(?:^|[|])\s*\u0430\u043d\u0430\u043b\u043e\u0433[^|]*/gi, " ")
+      .replace(/\|/g, " ")
       .replace(/\b(rtx|gtx|rx|gt)(\d)/gi, "$1 $2")
       .replace(/(\d{3,4})(ti|xtx|xt|gre|super)\b/gi, "$1 $2")
       .replace(/(\d{3,4})s\b/gi, "$1 super")

@@ -66,25 +66,6 @@
       ]
     },
     {
-      id: "pixel",
-      name: "Pixel",
-      defaultUrl: "https://pixel.com.tm/",
-      enabled: false,
-      demo: [
-        { title: "Sapphire Pulse Radeon RX 6600 8GB", price: 4100, currency: "TMT", url: "https://pixel.com.tm/", source: "pixel" },
-        { title: "XFX Speedster RX 6800 XT 16GB", price: 8900, currency: "TMT", url: "https://pixel.com.tm/", source: "pixel" }
-      ]
-    },
-    {
-      id: "restart",
-      name: "Restart",
-      defaultUrl: "https://restart.com.tm/",
-      enabled: false,
-      demo: [
-        { title: "Gainward Phoenix RTX 3080 Ti 12GB", price: 9500, currency: "TMT", url: "https://restart.com.tm/", source: "restart" }
-      ]
-    },
-    {
       id: "nts",
       name: "NTS",
       defaultUrl: "https://nts.com.tm/",

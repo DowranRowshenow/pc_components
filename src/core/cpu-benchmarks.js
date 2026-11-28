@@ -41,8 +41,8 @@
     const clean = name.toLowerCase().trim();
     // Strip brand prefix ("intel core", "intel", "amd")
     const noBrand = clean.replace(/^(intel\s+core\s+|intel\s+|amd\s+)/i, "").trim();
-    // Strip "core " prefix too (e.g. "core i9-9900K" -> "i9-9900K")
-    const noCore = noBrand.replace(/^core\s+/i, "").trim();
+    // Strip "core " / "processor " prefix too (e.g. "core i9-9900K" -> "i9-9900K", "processor cc150" -> "cc150")
+    const noCore = noBrand.replace(/^(?:core|processor)\s+/i, "").trim();
     // Strip "ultra " prefix ("ultra 7 265K" -> "7 265K") – less useful but free
     const noUltra = noCore.replace(/^ultra\s+/i, "").trim();
 
@@ -63,13 +63,22 @@
   // ─── Normalize messy titles before matching ────────────────────────────────
   function normalizeTitle(title) {
     return title
+      // Strip store comparison notes like "(аналог i5-9400F)" or "| аналог Ultra 9 285K"
+      .replace(/\(\s*\u0430\u043d\u0430\u043b\u043e\u0433[^)]*\)/gi, " ")
+      .replace(/(?:^|[|])\s*\u0430\u043d\u0430\u043b\u043e\u0433[^|]*/gi, " ")
+      // Fix Cyrillic lookalike letters inside model suffixes (e.g. 14900КF -> 14900KF)
+      .replace(/(\d{3,5})[\u041a\u043a]([a-zA-Z]*)/gi, "$1K$2")
+      .replace(/(\d{3,5})[\u0425\u0445]([a-zA-Z]*)/gi, "$1X$2")
       // Fix iN NNNN FIRST so model numbers are hyphenated before sockets are stripped
       .replace(/\bIntel\s+Ultra\s+/gi, "Intel Core Ultra ")       // "Intel Ultra 7 265K" -> "Intel Core Ultra 7 265K"
+      .replace(/\bcore\s+(cc\d{3,4})\b/gi, "$1")                 // "Intel Core CC150" -> "Intel CC150"
       .replace(/\b(i[3579])[-\u2013\s]+(\d{4,5}[a-zA-Z]*)\b/gi, "$1-$2") // "i5 9400F" -> "i5-9400F"
+      .replace(/\b(e[357])[-\u2013\s]+(\d{4})\s*(v\d)?\b/gi, (_, ser, num, ver) =>
+        ver ? `${ser}-${num} ${ver.toLowerCase()}` : `${ser}-${num}`) // "Xeon E5 2676v3" -> "Xeon E5-2676 v3"
       .replace(/\bR([3579])[-\u2013\s]+(\d{4}[a-zA-Z0-9]*)\b/gi, "Ryzen $1 $2") // "R5 5600X" -> "Ryzen 5 5600X"
       .replace(/\b(ryzen)\s*([3579])[-\u2013\s]+(\d{4})/gi, "ryzen $2 $3") // "Ryzen5 5600" -> "Ryzen 5 5600"
       // Strip socket tokens (now safe — model numbers already hyphenated)
-      .replace(/\s*\blga\s*\d{3,4}(?:v\d)?\b/gi, " ")
+      .replace(/\s*\blga\s*\d{3,4}(?:\s*-?\s*v\d|-\d)?\b/gi, " ")
       .replace(/\b(am\s*[345]|sp[35]|strx4|fm[12]|tr4|lga1700|lga1851)\b/gi, " ")
       // Strip packaging / junk suffixes
       .replace(/\b(processor|cpu|tray|box|oem|mpk|used|new)\b/gi, " ")

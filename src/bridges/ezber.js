@@ -3,17 +3,17 @@
 
   const { parsePrice } = App.bridgeManager;
 
-  // Real Ezber HTML structure confirmed from live inspection:
+  // Real OpenCart UniShop2 HTML structure (Ezber, Pixel, etc.):
   // - name: <a class="product-thumb__name" href="...">
   // - price: <div class="product-thumb__price price" data-price="3700" data-special="0">
   //   → data-special > 0 means discounted; data-price is regular price
-  function parseHtml(html, baseUrl) {
+  function parseUniShopHtml(html, baseUrl, opts = {}) {
+    const { source = "ezber", excludeRe = null } = opts;
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     // IMPORTANT: scope strictly to .products-block > .product-layout > .product-thumb
-    // This skips the "Recommended / Bestseller" carousel (.uni-item) that Ezber
-    // injects at the top of every category page and contains non-GPU products.
-    // The real category grid lives inside div.products-block > div.product-layout.
+    // This skips the "Recommended / Bestseller" carousel (.uni-item) that OpenCart UniShop2
+    // injects at the top of every category page and contains unrelated products.
     let cards = doc.querySelectorAll(".products-block .product-layout .product-thumb");
     if (!cards.length) {
       // Fallback: any product-layout > product-thumb (still excludes uni-item)
@@ -26,8 +26,9 @@
       const nameEl = card.querySelector("a.product-thumb__name");
       const priceEl = card.querySelector(".product-thumb__price[data-price]");
 
-      const title = nameEl?.textContent?.trim();
+      const title = nameEl?.textContent?.replace(/\s+/g, " ").trim();
       if (!title || seen.has(title)) continue;
+      if (excludeRe && excludeRe.test(title)) continue;
 
       // data-special > 0 → discounted price; else use data-price (regular price)
       const special = parseFloat(priceEl?.getAttribute("data-special") || "0");
@@ -42,11 +43,17 @@
         try { url = new URL(baseUrl).origin + url; } catch { /* keep relative */ }
       }
 
-      out.push({ title, price, currency: "TMT", url, source: "ezber" });
+      out.push({ title, price, currency: "TMT", url, source });
     }
 
     return out;
   }
+
+  function createUniShopParser(opts = {}) {
+    return (html, baseUrl) => parseUniShopHtml(html, baseUrl, opts);
+  }
+
+  const parseHtml = createUniShopParser({ source: "ezber" });
 
   function getDemoData() {
     return [
@@ -61,6 +68,8 @@
     ];
   }
 
+  App.parseUniShopHtml = parseUniShopHtml;
+  App.createUniShopParser = createUniShopParser;
   App.parseEzberHtml = parseHtml;
 
   App.bridgeManager.register({
