@@ -539,11 +539,6 @@
     el.addEventListener("change", renderBenchmarksTab);
   });
 
-  // Price range filter for GPU tab
-  [els.priceMin, els.priceMax].filter(Boolean).forEach((el) => {
-    el.addEventListener("input", () => gpuCtrl.render());
-  });
-
   // Close modals on backdrop click
   [els.bridgeModal, els.settingsModal].forEach((m) => {
     m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });

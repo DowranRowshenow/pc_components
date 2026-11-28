@@ -471,43 +471,99 @@
 
   async function generateSummary(items, apiKey = "", lang = "en", category = "gpu") {
     const label = category === "cpu" ? "CPU" : "GPU";
-    if (!items.length) throw new Error(`No ${label} listings loaded to summarize.`);
-    const langNames = { en: "English", ru: "Russian", tm: "Turkmen", tr: "Turkish" };
+
+    if (!items.length) {
+      throw new Error(`No ${label} listings loaded to summarize.`);
+    }
+
+    const langNames = {
+      en: "English",
+      ru: "Russian",
+      tm: "Turkmen",
+      tr: "Turkish"
+    };
+
     const targetLang = langNames[lang] || "English";
 
-    const compact = items.slice(0, 30).map((it) => ({
-      model: it.canonicalName,
-      rawTitle: it.title,
-      priceTMT: it.price,
-      perfScore: it.perfScore,
-      valuePer1k: Number(it.valueScore.toFixed(2)),
-      source: it.source
-    }));
+    const compact = items
+      .slice(0, 50)
+      .map((it) => ({
+        model: it.canonicalName,
+        rawTitle: it.title,
+        priceTMT: it.price,
+        performanceScore: it.perfScore,
+        valueScore: Number(it.valueScore.toFixed(2)),
+        condition: it.condition || "new",
+        source: it.source,
+        bundleOnly: Boolean(it.pcBundleOnly)
+      }));
 
-    const budgetHint = category === "cpu" ? "2500 TMT" : "4000 TMT";
-    const watchoutHint = category === "cpu"
-      ? `3. Watchouts (e.g. socket AM4 vs AM5 / LGA1700 vs LGA1851, DDR4 vs DDR5 memory requirements, "F" chips without iGPU, or used chips "Б/У").`
-      : `3. Watchouts (e.g. used cards "Б/У", or "только в сборе с ПК" / PC-bundle-only restrictions).`;
+    const prompt = `
+You are a professional PC hardware reviewer combining the style of Hardware Unboxed, Gamers Nexus, and Technical City.
 
-    const prompt = [
-      `Analyze these PC ${label} store listings and write a concise, practical buying guide in ${targetLang}.`,
-      `Highlight:`,
-      `1. Best Value (Performance / Price) pick and why.`,
-      `2. Best Budget pick (under ${budgetHint}) and Best High-End pick.`,
-      watchoutHint,
-      `Keep it under 180 words using clear bullet points.`,
-      ``,
-      `DATA:`,
-      JSON.stringify(compact)
-    ].join("\n");
+Analyze the provided ${label} marketplace data and create a practical buying guide.
+
+IMPORTANT RULES:
+- Write in ${targetLang}.
+- Be honest and opinionated.
+- Do not simply repeat the raw data.
+- Recommend actual products.
+- Mention exact model names.
+- Prefer real value over marketing.
+- If something is overpriced, say so.
+- Consider performance, price, condition, and value score.
+- Used products must be evaluated separately from new products.
+- Penalize bundle-only listings.
+- Keep the guide under 300 words.
+- Use markdown headings and bullets.
+
+Output structure:
+
+# ${label} Buying Guide
+
+## 🏆 Best Overall
+Choose the best balanced option for most buyers.
+
+## 💰 Best Value
+Choose the highest performance-per-money option.
+
+## 🔥 Best High-End
+Choose the strongest premium option regardless of price.
+
+## 🎯 Best Budget
+Choose the best affordable option.
+
+## ⚠️ Things To Avoid
+List overpriced, outdated, suspicious, poor-value, bundle-only, or used listings that deserve caution.
+
+## 📈 Market Observations
+Provide 2-5 short observations based on the market data.
+
+Scoring guidance:
+⭐⭐⭐⭐⭐ Exceptional Buy
+⭐⭐⭐⭐ Good Buy
+⭐⭐⭐ Average
+⭐⭐ Poor Value
+⭐ Avoid
+
+DATA:
+${JSON.stringify(compact, null, 2)}
+`;
 
     const res = await runWithFallback(
       "AI Summary",
       prompt,
-      { temperature: 0.3, maxOutputTokens: 600 },
+      {
+        temperature: 0.4,
+        maxOutputTokens: 900
+      },
       apiKey
     );
-    if (!res.text) throw new Error("Empty summary returned by AI endpoint.");
+
+    if (!res.text) {
+      throw new Error("Empty summary returned by AI endpoint.");
+    }
+
     return res;
   }
 

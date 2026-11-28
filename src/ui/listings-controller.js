@@ -273,7 +273,7 @@
       els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
       els.btnAiSummary.addEventListener("click", runAiSummary);
 
-      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly]
+      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.priceMin, els.priceMax]
         .filter(Boolean)
         .forEach((el) => {
           el.addEventListener("input", render);
