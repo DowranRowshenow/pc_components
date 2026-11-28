@@ -73,6 +73,8 @@
       const cls = els.filterClass ? els.filterClass.value : "all";
       const feat = els.filterFeature ? els.filterFeature.value : "all";
       const matchOnly = els.matchedOnly.checked;
+      const priceMin = els.priceMin ? parseFloat(els.priceMin.value) || 0 : 0;
+      const priceMax = els.priceMax ? parseFloat(els.priceMax.value) || Infinity : Infinity;
 
       const filtered = items.filter((item) => {
         if (matchOnly && item.matchType === "none") return false;
@@ -83,6 +85,8 @@
           !item.canonicalName.toLowerCase().includes(q) &&
           !item.source.toLowerCase().includes(q)) return false;
         if (matchesFeature && feat !== "all" && !matchesFeature(item.specs, feat)) return false;
+        if (priceMin > 0 && item.price < priceMin) return false;
+        if (priceMax < Infinity && item.price > priceMax) return false;
         return true;
       });
 
@@ -204,7 +208,7 @@
       }
     }
 
-    async function syncTechCity(silent = false, pages = 5) {
+    async function syncTechCity(silent = false, pages = undefined) {
       const syncFn = benchmarks.syncFromTechnicalCity || benchmarks.syncFromTechCity;
       if (!syncFn) return;
       els.btnSyncTc.disabled = true;
@@ -218,7 +222,7 @@
           setStatus(els.status, `Synced ${count} live scores (${total} total). Cache updated for 24h.`, "ok");
           if (typeof onRenderBenchmarks === "function") onRenderBenchmarks();
         } else if (!silent) {
-          setStatus(els.status, "Technical City sync returned 0 rows. Using built-in benchmarks.", "error");
+          setStatus(els.status, "Technical City sync returned 0 rows.", "error");
         }
       } catch (err) {
         if (!silent) setStatus(els.status, `Technical City sync failed: ${err.message}. Run launch_webview.bat for local relay.`, "error");

@@ -1,10 +1,10 @@
 # ==================================
-# GpuValueRanker Portable Builder
+# PC_Components_Ranker Portable Builder
 # ==================================
 
 $ErrorActionPreference = "Stop"
 
-$APP_NAME = "GpuValueRanker"
+$APP_NAME = "PC_Components_Ranker"
 
 $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ROOT = Split-Path -Parent $SCRIPT_DIR

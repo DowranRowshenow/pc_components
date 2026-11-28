@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-GPU Value Ranker — Python Server & Relay (Windows / Linux / Android Pydroid 3)
+PC Components Ranker — Python Server & Relay (Windows / Linux / Android Pydroid 3)
 Zero external dependencies (Python 3 standard library only).
 """
 
@@ -201,7 +201,7 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", PORT), RelayHandler)
     app_url = f"http://127.0.0.1:{PORT}"
 
-    print(f"\nGPU Value Ranker (Python) running at {app_url}")
+    print(f"\nPC Components Ranker (Python) running at {app_url}")
     print("Press Ctrl+C to stop.\n")
 
     if not no_open:

@@ -67,6 +67,8 @@
       filterClass: $("cpuFilterClass"),
       filterFeature: $("cpuFilterFeature"),
       matchedOnly: $("cpuMatchedOnly"),
+      priceMin: $("cpuPriceMin"),
+      priceMax: $("cpuPriceMax"),
       grid
     };
 
@@ -88,6 +90,10 @@
       onRenderBenchmarks: () => App.renderBenchmarksTab?.()
     });
 
+    [els.priceMin, els.priceMax].filter(Boolean).forEach((el) => {
+      el.addEventListener("input", () => ctrl.render());
+    });
+
     ctrl.wireEvents();
 
     $("btnCpuBridges")?.addEventListener("click", () => {
@@ -101,12 +107,13 @@
 
     document.addEventListener("relay:ready", async () => {
       if (!App.cpuBenchmarks.isTechCityCached()) {
-        await ctrl.syncTechCity(true, 3);
+        await ctrl.syncTechCity(true);
       }
       const cached = App.cpuBridgeManager.loadFromStoreCache();
       if (cached?.items?.length) {
         ctrl.processListings(cached.items);
-        setTimeout(() => ctrl.fetchActiveBridges(), 1500);
+      } else {
+        await ctrl.fetchActiveBridges();
       }
     });
 
@@ -114,6 +121,7 @@
     App.cpuController = ctrl;
     ctrl.render();
   }
+
 
   App.renderCpuSpecChips = renderCpuSpecChips;
   App.initCpuTab = initCpuTab;

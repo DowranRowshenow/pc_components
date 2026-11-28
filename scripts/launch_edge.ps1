@@ -37,7 +37,7 @@ if (-not $edge) {
 }
 
 # 3. Launch Edge in standalone App / WebView mode with persistent profile
-$profileDir = Join-Path $env:LOCALAPPDATA "GpuValueRankerProfile"
+$profileDir = Join-Path $env:LOCALAPPDATA "PC_Components_RankerProfile"
 if (-not (Test-Path $profileDir)) {
   New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
 }

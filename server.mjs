@@ -8,13 +8,13 @@ const PORT = Number(process.env.PORT || 8787);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
-  ".js":   "application/javascript; charset=utf-8",
-  ".css":  "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
-  ".svg":  "image/svg+xml",
-  ".png":  "image/png",
-  ".jpg":  "image/jpeg",
-  ".ico":  "image/x-icon"
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".ico": "image/x-icon"
 };
 
 function send(res, status, body, contentType = "text/plain; charset=utf-8") {
@@ -91,7 +91,7 @@ server.on("error", async (err) => {
     try {
       const r = await fetch(`http://127.0.0.1:${PORT}/api/health`, { signal: AbortSignal.timeout(1000) });
       if (r.ok) {
-        console.log(`✓ GPU Value Ranker server is already running at http://localhost:${PORT}`);
+        console.log(`✓ PC Components Ranker server is already running at http://localhost:${PORT}`);
         process.exit(0);
       }
     } catch {
@@ -105,6 +105,6 @@ server.on("error", async (err) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`\n⚡ GPU Value Ranker — http://localhost:${PORT}\n`);
+  console.log(`\n⚡ PC Components Ranker — http://localhost:${PORT}\n`);
   console.log(`   Proxy:  http://localhost:${PORT}/api/proxy?url=<encoded-url>\n`);
 });

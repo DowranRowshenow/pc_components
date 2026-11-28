@@ -1,10 +1,10 @@
 # ==================================
-# GpuValueRanker Installer
+# PC_Components_Ranker Installer
 # ==================================
 
 $ErrorActionPreference = "Stop"
 
-$APP_NAME = "GpuValueRanker"
+$APP_NAME = "PC_Components_Ranker"
 
 $INSTALL_DIR = Join-Path $env:LOCALAPPDATA "Programs\$APP_NAME"
 $ARCHIVE = Join-Path $PSScriptRoot "$APP_NAME.bin"

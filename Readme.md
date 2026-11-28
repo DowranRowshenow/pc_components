@@ -1,4 +1,4 @@
-# ⚡ GPU Value Ranker
+# ⚡ PC Components Ranker
 
 A lightweight web application that fetches GPU listings from local PC stores (starting with **Ezber**), matches messy product titles to canonical GPU models, pairs them with **Technical City** performance scores, and ranks every listing by **Performance / Price** (`Perf / 1k TMT`).
 
@@ -43,14 +43,14 @@ Run `python server.py` (uses Python 3 standard library only) — it starts the l
 You can also open `index.html` directly in a browser and click **Load Demo Data** or inspect cached **Benchmarks** without running the server.
 
 ### 5. Build Portable Package
-Run `powershell -ExecutionPolicy Bypass -File build\portable_builder.ps1` to generate `dist\GpuValueRanker\GpuValueRanker.bin` and `installer.ps1`.
+Run `powershell -ExecutionPolicy Bypass -File build\portable_builder.ps1` to generate `dist\PC_Components_Ranker\PC_Components_Ranker.bin` and `installer.ps1`.
 
 ---
 
 ## Project Structure
 
 ```text
-pc_components/
+PC_Components_Ranker/
 ├── index.html                      # Main UI (Listings, Benchmarks, AI Usage, Modals)
 ├── server.mjs                      # Node.js static server + CORS relay
 ├── server.py                       # Python 3 / Android Pydroid 3 relay + WebView intent
@@ -59,7 +59,7 @@ pc_components/
 ├── logo.ico                        # Multi-resolution application icon
 ├── build/
 │   ├── installer.ps1               # Installs package & creates Desktop/Start Menu shortcuts
-│   ├── portable_builder.ps1        # Builds dist/GpuValueRanker.bin
+│   ├── portable_builder.ps1        # Builds dist/PC_Components_Ranker.bin
 │   └── .installer.ignore           # Files excluded from portable builds
 ├── scripts/
 │   ├── launch_edge.ps1             # Launches Edge --app & auto-stops server on close
@@ -76,7 +76,7 @@ pc_components/
     ├── core/
     │   ├── i18n.js                 # JSON translation loader + file:// fallback
     │   ├── theme.js                # Light/Dark theme manager
-    │   ├── benchmarks.js           # Technical City sync, caching & regex matcher
+    │   ├── gpu-benchmarks.js           # Technical City sync, caching & regex matcher
     │   ├── ai-prompt-feed.js       # Batch Gemini prompt feed & JSON parser
     │   ├── normalizer.js           # Regex + cached Gemini API normalizer
     │   └── bridge-manager.js       # Multi-store bridge registry, caching & tester

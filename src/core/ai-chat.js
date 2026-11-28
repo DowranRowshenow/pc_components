@@ -363,7 +363,7 @@
 
     _buildSystemPrompt(chat, listings = []) {
       const base = [
-        "You are an expert PC hardware & GPU buying assistant inside the GPU Value Ranker app.",
+        "You are an expert PC hardware & GPU buying assistant inside the PC Components Ranker app.",
         "Be concise, practical, and reference exact prices, stores, and Technical City performance/value scores when available."
       ];
       if (chat.attachListings && listings.length) {

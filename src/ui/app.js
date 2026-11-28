@@ -27,6 +27,8 @@
     sortBy: $("sortBy"),
     filterFeature: $("filterFeature"),
     matchedOnly: $("matchedOnly"),
+    priceMin: $("priceMin"),
+    priceMax: $("priceMax"),
     grid: $("grid"),
     // Bridge modal
     bridgeModal: $("bridgeModal"),
@@ -163,11 +165,10 @@
       return true;
     }).sort((a, b) => b.score - a.score);
 
-    const cached = activeBench.isTechCityCached();
     const ts = activeBench.cacheTimestamp();
-    els.tcCacheInfo.innerHTML = cached && ts
+    els.tcCacheInfo.innerHTML = ts
       ? `${i18n.t("cacheFrom")}: <span>${new Date(ts).toLocaleString()}</span> (${list.length} ${i18n.t("cacheModels")})`
-      : `${i18n.t("cacheBuiltin")} (${list.length} ${i18n.t("cacheModels")})`;
+      : `Not cached — click Sync Technical City (${list.length} ${i18n.t("cacheModels")})`;
 
     if (!list.length) {
       els.tcGrid.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>${esc(i18n.t("emptyFiltered"))}</p></div>`;
@@ -275,8 +276,8 @@
     const tcEl = $("cacheTcStatus");
     if (tcEl) {
       tcEl.textContent = [
-        `GPU: ${tcTs ? new Date(tcTs).toLocaleString() : "Built-in"}`,
-        `CPU: ${cpuTcTs ? new Date(cpuTcTs).toLocaleString() : "Built-in"}`
+        `GPU: ${tcTs ? new Date(tcTs).toLocaleString() : "Not cached"}`,
+        `CPU: ${cpuTcTs ? new Date(cpuTcTs).toLocaleString() : "Not cached"}`
       ].join(" · ");
     }
     const storeEl = $("cacheStoreStatus");
@@ -300,9 +301,11 @@
   }
 
   els.btnClearTcCache.addEventListener("click", () => {
-    localStorage.removeItem("gpu_ranker_techcity_v2");
-    localStorage.removeItem("gpu_ranker_cpu_tc_v1");
-    gpuCtrl.setStatus("Technical City caches cleared.", "ok"); updateCacheInfo();
+    benchmarks.clearCache?.();
+    App.cpuBenchmarks?.clearCache?.();
+    renderBenchmarksTab();
+    gpuCtrl.setStatus("Technical City caches cleared.", "ok");
+    updateCacheInfo();
   });
   els.btnClearStoreCache.addEventListener("click", () => {
     localStorage.removeItem("gpu_ranker_store_cache_v1");
@@ -536,6 +539,11 @@
     el.addEventListener("change", renderBenchmarksTab);
   });
 
+  // Price range filter for GPU tab
+  [els.priceMin, els.priceMax].filter(Boolean).forEach((el) => {
+    el.addEventListener("input", () => gpuCtrl.render());
+  });
+
   // Close modals on backdrop click
   [els.bridgeModal, els.settingsModal].forEach((m) => {
     m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
@@ -574,12 +582,11 @@
       $("relayBanner").classList.add("show");
     } else {
       if (!benchmarks.isTechCityCached()) {
-        await gpuCtrl.syncTechCity(true, 5);
+        await gpuCtrl.syncTechCity(true);
       }
       const storeCache = bridgeManager.loadFromStoreCache();
       if (storeCache?.items?.length) {
         gpuCtrl.processListings(storeCache.items);
-        setTimeout(() => gpuCtrl.fetchActiveBridges(), 1000);
       } else {
         await gpuCtrl.fetchActiveBridges();
       }
