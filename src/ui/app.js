@@ -27,6 +27,7 @@
     sortBy: $("sortBy"),
     filterFeature: $("filterFeature"),
     matchedOnly: $("matchedOnly"),
+    statsMatchedOnly: $("statsMatchedOnly"),
     priceMin: $("priceMin"),
     priceMax: $("priceMax"),
     grid: $("grid"),
@@ -166,9 +167,10 @@
     }).sort((a, b) => b.score - a.score);
 
     const ts = activeBench.cacheTimestamp();
+    const syncHint = cat === "cpu" ? "Sync Geekbench (CPU)" : "Sync Technical City";
     els.tcCacheInfo.innerHTML = ts
       ? `${i18n.t("cacheFrom")}: <span>${new Date(ts).toLocaleString()}</span> (${list.length} ${i18n.t("cacheModels")})`
-      : `Not cached — click Sync Technical City (${list.length} ${i18n.t("cacheModels")})`;
+      : `Not cached — click ${syncHint} (${list.length} ${i18n.t("cacheModels")})`;
 
     if (!list.length) {
       els.tcGrid.innerHTML = `<div class="empty" style="grid-column:1/-1"><p>${esc(i18n.t("emptyFiltered"))}</p></div>`;
@@ -181,7 +183,14 @@
       let chipsHtml = "";
       if (cat === "cpu" && App.cpuSpecs && App.renderCpuSpecChips) {
         const sp = App.cpuSpecs.resolveCpuSpecs(g.name, g.name, g.score);
-        chipsHtml = App.renderCpuSpecChips(sp, esc);
+        const coreScoreChips = [
+          g.singleCoreScore ? `<span class="spec-chip chip-fp8" title="Geekbench Single-Core">1C: ${g.singleCoreScore.toLocaleString()}</span>` : "",
+          g.multiCoreScore ? `<span class="spec-chip chip-fg" title="Geekbench Multi-Core">MC: ${g.multiCoreScore.toLocaleString()}</span>` : ""
+        ].filter(Boolean).join("");
+        const specChips = App.renderCpuSpecChips(sp, esc);
+        chipsHtml = coreScoreChips
+          ? `<div class="gpu-specs-row tc-spec-row">${coreScoreChips}</div>${specChips}`
+          : specChips;
       } else if (App.gpuSpecs) {
         const sp = App.gpuSpecs.resolveSpecs(g.name, g.name, g.score, null);
         const chips = [
@@ -193,6 +202,9 @@
         ].filter(Boolean).join("");
         if (chips) chipsHtml = `<div class="gpu-specs-row tc-spec-row">${chips}</div>`;
       }
+      const scoreText = cat === "cpu" ? Math.round(g.score).toLocaleString() : g.score.toFixed(1);
+      const benchHref = cat === "cpu" ? (g.gbUrl || g.tcUrl || "https://browser.geekbench.com/processor-benchmarks") : g.tcUrl;
+      const benchLinkText = cat === "cpu" ? "View on Geekbench ↗" : "View on Technical City ↗";
       return `
         <div class="tc-card">
           <div class="tc-card-top">
@@ -200,14 +212,14 @@
               <div class="tc-name">${esc(g.name)}</div>
               <span class="tc-brand ${brandCls}">${esc(g.brand)}</span>
             </div>
-            <div class="tc-score">${g.score.toFixed(1)}</div>
+            <div class="tc-score" title="${cat === "cpu" ? "Amdahl Gaming Score" : "Performance Score"}">${scoreText}</div>
           </div>
           <div class="tc-bar-bg">
             <div class="tc-bar" style="width:${Math.round((g.score / maxScore) * 100)}%"></div>
           </div>
           ${chipsHtml}
           <div class="tc-footer">
-            <a class="link" style="font-size:.78rem" href="${esc(g.tcUrl)}" target="_blank" rel="noopener">View on Technical City ↗</a>
+            <a class="link" style="font-size:.78rem" href="${esc(benchHref)}" target="_blank" rel="noopener">${benchLinkText}</a>
           </div>
         </div>`;
     }).join("");
@@ -276,8 +288,8 @@
     const tcEl = $("cacheTcStatus");
     if (tcEl) {
       tcEl.textContent = [
-        `GPU: ${tcTs ? new Date(tcTs).toLocaleString() : "Not cached"}`,
-        `CPU: ${cpuTcTs ? new Date(cpuTcTs).toLocaleString() : "Not cached"}`
+        `GPU (TechCity): ${tcTs ? new Date(tcTs).toLocaleString() : "Not cached"}`,
+        `CPU (Geekbench): ${cpuTcTs ? new Date(cpuTcTs).toLocaleString() : "Not cached"}`
       ].join(" · ");
     }
     const storeEl = $("cacheStoreStatus");
@@ -303,8 +315,12 @@
   els.btnClearTcCache.addEventListener("click", () => {
     benchmarks.clearCache?.();
     App.cpuBenchmarks?.clearCache?.();
+    App.cpuSpecs?.clearCache?.();
+    App.gpuSpecs?.clearCache?.();
+    fetch("/api/benchmarks/cpu/geekbench", { method: "DELETE" }).catch(() => {});
+    fetch("/api/specs", { method: "DELETE" }).catch(() => {});
     renderBenchmarksTab();
-    gpuCtrl.setStatus("Technical City caches cleared.", "ok");
+    gpuCtrl.setStatus("Benchmark caches cleared.", "ok");
     updateCacheInfo();
   });
   els.btnClearStoreCache.addEventListener("click", () => {

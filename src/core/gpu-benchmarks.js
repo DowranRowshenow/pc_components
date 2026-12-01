@@ -210,7 +210,7 @@
 
   function isTechCityCached() {
     const raw = readCacheRaw();
-    return !!(raw?.list?.length && Date.now() - raw.ts < TC_CACHE_TTL);
+    return Boolean(raw?.list?.length);
   }
 
   function cacheTimestamp() {

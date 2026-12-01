@@ -129,6 +129,10 @@
               <input type="checkbox" id="matchedOnly" />
               <span data-i18n="matchedOnly">Matched only</span>
             </label>
+            <label class="chk-label">
+              <input type="checkbox" id="statsMatchedOnly" />
+              <span data-i18n="statsMatchedOnly">Stats matched</span>
+            </label>
             <div class="price-range-wrap">
               <input id="priceMin" class="price-input" type="number" min="0" placeholder="Min TMT" />
               <span class="price-sep">–</span>
@@ -149,8 +153,8 @@
           <div class="action-bar">
             <button id="btnCpuFetch" class="btn btn-primary">🔄 <span data-i18n="btnFetch">Fetch Active
                 Bridges</span></button>
-            <button id="btnCpuSyncTc" class="btn btn-secondary">📡 <span data-i18n="btnSyncTechCityCpu">Sync Technical
-                City (CPU)</span></button>
+            <button id="btnCpuSyncTc" class="btn btn-secondary">📡 <span data-i18n="btnSyncGeekbenchCpu">Sync Geekbench
+                (CPU)</span></button>
             <button id="btnCpuAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI
                 Summary</span></button>
             <button id="btnCpuBridges" class="btn btn-secondary">🔗 <span data-i18n="btnCpuBridges">CPU Bridge
@@ -203,7 +207,6 @@
             <select id="cpuSortBy">
               <option value="value" data-i18n="sortValue">Best Value (Perf / Price)</option>
               <option value="perf" data-i18n="sortPerf">Highest Performance</option>
-              <option value="feature" data-i18n="sortFeature">Feature Score</option>
               <option value="price-asc" data-i18n="sortPriceAsc">Price: Low → High</option>
               <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
             </select>
@@ -222,6 +225,10 @@
             <label class="chk-label">
               <input type="checkbox" id="cpuMatchedOnly" />
               <span data-i18n="matchedOnly">Matched only</span>
+            </label>
+            <label class="chk-label">
+              <input type="checkbox" id="cpuStatsMatchedOnly" />
+              <span data-i18n="statsMatchedOnly">Stats matched</span>
             </label>
             <div class="price-range-wrap">
               <input id="cpuPriceMin" class="price-input" type="number" min="0" placeholder="Min TMT" />

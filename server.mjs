@@ -2,6 +2,15 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  fetchGeekbenchProcessors,
+  clearGeekbenchCache
+} from "./src/bridges/benchmarks/cpu/geekbench.js";
+import {
+  fetchTechCitySpec,
+  fetchTechCitySpecsBatch,
+  clearTechCitySpecsCache
+} from "./src/bridges/benchmarks/techcity-specs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -23,7 +32,7 @@ function send(res, status, body, contentType = "text/plain; charset=utf-8") {
     "Content-Type": contentType,
     "Content-Length": buf.length,
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Requested-With, Next-Action, Accept",
     "Cache-Control": "no-store"
   });
@@ -47,6 +56,53 @@ const server = http.createServer(async (req, res) => {
 
   if (reqUrl.pathname === "/api/config") {
     return send(res, 200, JSON.stringify({ relayPort: PORT }), MIME[".json"]);
+  }
+
+  if (reqUrl.pathname === "/api/specs") {
+    const category = reqUrl.searchParams.get("category") === "cpu" ? "cpu" : "gpu";
+    if (req.method === "DELETE") {
+      await clearTechCitySpecsCache(reqUrl.searchParams.get("category") || null);
+      return send(res, 200, JSON.stringify({ ok: true, cleared: true }), MIME[".json"]);
+    }
+    const name = reqUrl.searchParams.get("name") || "";
+    const url = reqUrl.searchParams.get("url") || null;
+    if (!name) return send(res, 400, JSON.stringify({ error: "Missing ?name=" }), MIME[".json"]);
+    const spec = await fetchTechCitySpec(category, name, url);
+    return send(res, 200, JSON.stringify({ ok: Boolean(spec), data: spec }), MIME[".json"]);
+  }
+
+  if (reqUrl.pathname === "/api/specs/batch" && req.method === "POST") {
+    try {
+      const chunks = [];
+      let total = 0;
+      for await (const chunk of req) {
+        total += chunk.length;
+        if (total > 1024 * 1024) return send(res, 413, JSON.stringify({ error: "Payload too large" }), MIME[".json"]);
+        chunks.push(chunk);
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+      const category = body.category === "cpu" ? "cpu" : "gpu";
+      const items = Array.isArray(body.items) ? body.items : [];
+      const data = await fetchTechCitySpecsBatch(category, items);
+      return send(res, 200, JSON.stringify({ ok: true, data }), MIME[".json"]);
+    } catch (err) {
+      return send(res, 400, JSON.stringify({ error: err?.message || "Invalid request" }), MIME[".json"]);
+    }
+  }
+
+  if (reqUrl.pathname === "/api/benchmarks/cpu/geekbench") {
+    if (req.method === "DELETE") {
+      await clearGeekbenchCache();
+      return send(res, 200, JSON.stringify({ ok: true, cleared: true }), MIME[".json"]);
+    }
+    try {
+      const forceParam = reqUrl.searchParams.get("force") || reqUrl.searchParams.get("refresh");
+      const forceRefresh = forceParam === "1" || forceParam === "true";
+      const result = await fetchGeekbenchProcessors({ forceRefresh });
+      return send(res, 200, JSON.stringify(result), MIME[".json"]);
+    } catch (err) {
+      return send(res, 502, JSON.stringify({ error: err?.message || "Geekbench fetch failed" }), MIME[".json"]);
+    }
   }
 
   if (reqUrl.pathname === "/api/proxy") {

@@ -67,6 +67,7 @@
       filterClass: $("cpuFilterClass"),
       filterFeature: $("cpuFilterFeature"),
       matchedOnly: $("cpuMatchedOnly"),
+      statsMatchedOnly: $("cpuStatsMatchedOnly"),
       priceMin: $("cpuPriceMin"),
       priceMax: $("cpuPriceMax"),
       grid
@@ -82,7 +83,7 @@
       matchesClass: (item, cls) => cls === "all" || (item.specs?.cpuClass || "desktop") === cls,
       matchesFeature: (specs, feat) => App.cpuSpecs?.matchesCpuFeatureFilter(specs, feat) ?? true,
       renderSpecChips: renderCpuSpecChips,
-      renderExtraMetrics: renderCpuExtraMetrics,
+      renderExtraMetrics: null,
       stripBrandPrefix: (name) => name.replace(/^(Intel Core|AMD)\s+/i, ""),
       emptyTitleKey: "cpuEmptyTitle",
       emptyDescKey: "cpuEmptyDesc",

@@ -218,22 +218,57 @@
 
       if (cacheDirty) writeCache(cache);
 
-      // Pass 3: compute scores, Technical City links, hardware specs, and risk flags
-      return staged.map(({ item, model, matchType, aiMeta, audit }) => {
+      // Resolve display name for unmatched CPUs so Technical City specs can still be fetched
+      for (const s of staged) {
+        if (!s.model && category === "cpu" && bench.extractCpuNameFromTitle) {
+          s.extractedName = bench.extractCpuNameFromTitle(s.item.title) || null;
+        }
+      }
+
+      // Prefetch & cache Technical City hardware specs for matched (or extracted) models
+      const specTargets = new Map();
+      for (const s of staged) {
+        if (s.model) {
+          specTargets.set(s.model.name, s.model);
+        } else if (s.extractedName) {
+          specTargets.set(s.extractedName, { name: s.extractedName, tcUrl: null });
+        }
+      }
+      const uniqueModels = [...specTargets.values()];
+      if (uniqueModels.length) {
+        if (category === "cpu" && App.cpuSpecs?.prefetchSpecs) {
+          await App.cpuSpecs.prefetchSpecs(uniqueModels);
+        } else if (category === "gpu" && App.gpuSpecs?.prefetchSpecs) {
+          await App.gpuSpecs.prefetchSpecs(uniqueModels);
+        }
+      }
+
+      // Pass 3: compute scores, benchmark links, hardware specs, and risk flags
+      return staged.map(({ item, model, extractedName, matchType, aiMeta, audit }) => {
         const perfScore = model ? model.score : 0;
+        const singleCoreScore = model?.singleCoreScore ?? null;
+        const multiCoreScore = model?.multiCoreScore ?? null;
         const unreliablePrice =
           audit?.listingType === "multi_item" ||
           audit?.listingType === "bundle" ||
           audit?.pcBundleOnly ||
           audit?.warningLevel === "danger";
-        const valueScore = model && item.price > 0 && !unreliablePrice ? (perfScore / item.price) * 1000 : 0;
-        const specs = resolveSpecs ? resolveSpecs(model ? model.name : "", item.title, perfScore, aiMeta) : null;
+        const valueMultiplier = category === "cpu" ? 1 : 1000;
+        const valueScore = model && item.price > 0 && !unreliablePrice ? (perfScore / item.price) * valueMultiplier : 0;
+        const resolvedName = model ? model.name : (extractedName || fallbackName);
+        const resolvedBrand = model
+          ? model.brand
+          : (/intel/i.test(resolvedName) ? "Intel" : /amd/i.test(resolvedName) ? "AMD" : "Other");
+        const specs = resolveSpecs ? resolveSpecs(model ? model.name : (extractedName || ""), item.title, perfScore, aiMeta) : null;
 
         return {
           ...item,
-          canonicalName: model ? model.name : fallbackName,
-          brand: model ? model.brand : "Other",
-          tcUrl: model ? model.tcUrl : null,
+          canonicalName: resolvedName,
+          brand: resolvedBrand,
+          tcUrl: model ? (model.tcUrl || model.gbUrl || null) : null,
+          gbUrl: model ? (model.gbUrl || null) : null,
+          singleCoreScore,
+          multiCoreScore,
           perfScore,
           valueScore,
           matchType,

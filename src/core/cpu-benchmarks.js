@@ -1,18 +1,29 @@
 (function (App) {
   "use strict";
 
-  const TC_CPU_CACHE_KEY = "gpu_ranker_cpu_tc_v1";
-  const TC_CPU_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 h
+  const GB_CPU_CACHE_KEY = "gpu_ranker_cpu_geekbench_v1";
+  const GAMING_PARALLEL_FRACTION = 0.65;
 
-  // ─── Build Technical City CPU URL ─────────────────────────────────────────
-  function buildTcCpuUrl(name, tcPath) {
-    if (tcPath) return `https://technical.city${tcPath}`;
-    // Technical City keeps "Core-" and "Ryzen-" (e.g. /en/cpu/Core-i9-14900K, /en/cpu/Ryzen-7-7800X3D)
-    const slug = name
-      .replace(/^Intel\s+/i, "")
-      .replace(/^AMD\s+/i, "")
-      .replace(/\s+/g, "-");
-    return `https://technical.city/en/cpu/${slug}`;
+  /**
+   * Realistic Gaming Formula (Amdahl-Based):
+   * p = x / ((1 - f) + (f / (y / x)))
+   * where x = single-core score, y = multi-core score, f = parallel fraction.
+   */
+  function computeAmdahlGamingScore(singleCoreScore, multiCoreScore, f = GAMING_PARALLEL_FRACTION) {
+    const x = Number(singleCoreScore);
+    const y = Number(multiCoreScore);
+    if (Number.isFinite(x) && x > 0 && Number.isFinite(y) && y > 0) {
+      const speedup = y / x;
+      const p = x / ((1 - f) + (f / speedup));
+      return Math.round(p);
+    }
+    if (Number.isFinite(x) && x > 0) return Math.round(x);
+    if (Number.isFinite(y) && y > 0) return Math.round(y);
+    return 0;
+  }
+
+  function buildGeekbenchSearchUrl(name) {
+    return `https://browser.geekbench.com/search?q=${encodeURIComponent(name || "")}`;
   }
 
   function normCpuKey(name = "") {
@@ -29,27 +40,22 @@
     return "desktop";
   }
 
-  // ─── Detect brand ─────────────────────────────────────────────────────────
   function detectCpuBrand(name) {
     if (/intel|core\s*[iI]\d|core\s*ultra|xeon|pentium|celeron/i.test(name)) return "Intel";
     if (/amd|ryzen|threadripper|epyc|athlon/i.test(name)) return "AMD";
+    if (/apple/i.test(name)) return "Apple";
     return "Other";
   }
 
-  // ─── Build aliases ────────────────────────────────────────────────────────
   function buildCpuAliases(name) {
     const clean = name.toLowerCase().trim();
-    // Strip brand prefix ("intel core", "intel", "amd")
     const noBrand = clean.replace(/^(intel\s+core\s+|intel\s+|amd\s+)/i, "").trim();
-    // Strip "core " / "processor " prefix too (e.g. "core i9-9900K" -> "i9-9900K", "processor cc150" -> "cc150")
     const noCore = noBrand.replace(/^(?:core|processor)\s+/i, "").trim();
-    // Strip "ultra " prefix ("ultra 7 265K" -> "7 265K") – less useful but free
     const noUltra = noCore.replace(/^ultra\s+/i, "").trim();
 
     const aliases = new Set([clean, noBrand, noCore]);
     if (noUltra && noUltra !== noCore) aliases.add(noUltra);
 
-    // Strip packaging/suffix words from shortest alias
     const base = noCore;
     const noSuffix = base.replace(/\s+(processor|cpu|tray|box|oem|mpk)\s*$/i, "").trim();
     if (noSuffix && noSuffix !== base) aliases.add(noSuffix);
@@ -60,27 +66,21 @@
   let activeList = [];
   let matchers = [];
 
-  // ─── Normalize messy titles before matching ────────────────────────────────
   function normalizeTitle(title) {
     return title
-      // Strip store comparison notes like "(аналог i5-9400F)" or "| аналог Ultra 9 285K"
       .replace(/\(\s*\u0430\u043d\u0430\u043b\u043e\u0433[^)]*\)/gi, " ")
       .replace(/(?:^|[|])\s*\u0430\u043d\u0430\u043b\u043e\u0433[^|]*/gi, " ")
-      // Fix Cyrillic lookalike letters inside model suffixes (e.g. 14900КF -> 14900KF)
       .replace(/(\d{3,5})[\u041a\u043a]([a-zA-Z]*)/gi, "$1K$2")
       .replace(/(\d{3,5})[\u0425\u0445]([a-zA-Z]*)/gi, "$1X$2")
-      // Fix iN NNNN FIRST so model numbers are hyphenated before sockets are stripped
-      .replace(/\bIntel\s+Ultra\s+/gi, "Intel Core Ultra ")       // "Intel Ultra 7 265K" -> "Intel Core Ultra 7 265K"
-      .replace(/\bcore\s+(cc\d{3,4})\b/gi, "$1")                 // "Intel Core CC150" -> "Intel CC150"
-      .replace(/\b(i[3579])[-\u2013\s]+(\d{4,5}[a-zA-Z]*)\b/gi, "$1-$2") // "i5 9400F" -> "i5-9400F"
+      .replace(/\bIntel\s+Ultra\s+/gi, "Intel Core Ultra ")
+      .replace(/\bcore\s+(cc\d{3,4})\b/gi, "$1")
+      .replace(/\b(i[3579])[-\u2013\s]+(\d{4,5}[a-zA-Z]*)\b/gi, "$1-$2")
       .replace(/\b(e[357])[-\u2013\s]+(\d{4})\s*(v\d)?\b/gi, (_, ser, num, ver) =>
-        ver ? `${ser}-${num} ${ver.toLowerCase()}` : `${ser}-${num}`) // "Xeon E5 2676v3" -> "Xeon E5-2676 v3"
-      .replace(/\bR([3579])[-\u2013\s]+(\d{4}[a-zA-Z0-9]*)\b/gi, "Ryzen $1 $2") // "R5 5600X" -> "Ryzen 5 5600X"
-      .replace(/\b(ryzen)\s*([3579])[-\u2013\s]+(\d{4})/gi, "ryzen $2 $3") // "Ryzen5 5600" -> "Ryzen 5 5600"
-      // Strip socket tokens (now safe — model numbers already hyphenated)
+        ver ? `${ser}-${num} ${ver.toLowerCase()}` : `${ser}-${num}`)
+      .replace(/\bR([3579])[-\u2013\s]+(\d{4}[a-zA-Z0-9]*)\b/gi, "Ryzen $1 $2")
+      .replace(/\b(ryzen)\s*([3579])[-\u2013\s]+(\d{4})/gi, "ryzen $2 $3")
       .replace(/\s*\blga\s*\d{3,4}(?:\s*-?\s*v\d|-\d)?\b/gi, " ")
       .replace(/\b(am\s*[345]|sp[35]|strx4|fm[12]|tr4|lga1700|lga1851)\b/gi, " ")
-      // Strip packaging / junk suffixes
       .replace(/\b(processor|cpu|tray|box|oem|mpk|used|new)\b/gi, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -104,18 +104,24 @@
 
   function rebuildMatchers(list) {
     activeList = dedupeCpuList(list).map((c) => {
-      // Fix any legacy cached URLs that stripped "Core-" (e.g. /en/cpu/i9-14900K -> /en/cpu/Core-i9-14900K)
-      const fixedUrl = c.tcPath
-        ? buildTcCpuUrl(c.name, c.tcPath)
-        : (c.tcUrl && /\/en\/cpu\/(?:i[3579]|Ultra)-/i.test(c.tcUrl) ? buildTcCpuUrl(c.name, null) : (c.tcUrl || buildTcCpuUrl(c.name, null)));
+      const singleCoreScore = Number.isFinite(Number(c.singleCoreScore)) ? Number(c.singleCoreScore) : null;
+      const multiCoreScore = Number.isFinite(Number(c.multiCoreScore)) ? Number(c.multiCoreScore) : null;
+      const gamingScore = c.score > 0
+        ? Number(c.score)
+        : computeAmdahlGamingScore(singleCoreScore, multiCoreScore);
+      const brand = c.brand && c.brand !== "Unknown" ? c.brand : detectCpuBrand(c.name);
       return {
         ...c,
-        brand: c.brand || detectCpuBrand(c.name),
+        brand,
         cpuClass: c.cpuClass || detectCpuClass(c.name),
+        singleCoreScore,
+        multiCoreScore,
+        score: gamingScore,
         aliases: c.aliases || buildCpuAliases(c.name),
-        tcUrl: fixedUrl
+        gbUrl: c.gbUrl || buildGeekbenchSearchUrl(c.name)
       };
     });
+
     matchers = activeList
       .flatMap((cpu) =>
         cpu.aliases.map((alias) => {
@@ -138,127 +144,125 @@
     return null;
   }
 
-  // ─── Parse Technical City CPU rating HTML ─────────────────────────────────
-  function parseTcCpuHtml(html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const rows = doc.querySelectorAll("tr[data-id]");
-    const out = [];
-    for (const row of rows) {
-      const link = row.querySelector("td:nth-child(2) a[href]");
-      const img = row.querySelector("img.item_photo");
-      const name = img?.getAttribute("title")?.trim() || link?.textContent?.trim();
-      const href = link?.getAttribute("href") || null;
-      const form = row.querySelector("td:nth-child(3) i")?.getAttribute("title") || "";
-      const tds = row.querySelectorAll("td");
-      const score = parseFloat(tds[3]?.textContent?.trim());
-      if (!name || !Number.isFinite(score)) continue;
-      if (/mobile|laptop|notebook/i.test(form) || /\b(mobile|laptop|notebook|u$|h$|hx$)\b/i.test(name)) continue;
-      out.push({ name, brand: detectCpuBrand(name), cpuClass: detectCpuClass(name), score, tcUrl: buildTcCpuUrl(name, href), tcPath: href });
+  function extractCpuNameFromTitle(title = "") {
+    const norm = normalizeTitle(title);
+    const patterns = [
+      /\b(?:intel\s+)?core\s+ultra\s+[3579]\s+\d{3}[a-z]{0,3}\b/i,
+      /\b(?:intel\s+)?core\s+i[3579]-\d{4,5}[a-z]{0,3}\b/i,
+      /\b(?:intel\s+)?(?:core\s+)?cc\d{3,4}\b/i,
+      /\b(?:intel\s+)?xeon\s+e[357]-\d{4}(?:\s+v\d)?\b/i,
+      /\b(?:amd\s+)?ryzen\s+[3579]\s+\d{4}[a-z0-9]{0,4}\b/i,
+      /\b(?:amd\s+)?threadripper\s+(?:pro\s+)?\d{4}[a-z]{0,3}\b/i,
+      /\b(?:amd\s+)?epyc\s+\d{4}[a-z]{0,2}\b/i
+    ];
+    for (const re of patterns) {
+      const m = norm.match(re);
+      if (m) {
+        let hit = m[0].trim();
+        if (/^core\b/i.test(hit)) hit = `Intel ${hit}`;
+        else if (/^i[3579]-/i.test(hit)) hit = `Intel Core ${hit}`;
+        else if (/^(xeon|cc\d)/i.test(hit)) hit = `Intel ${hit}`;
+        else if (/^(ryzen|threadripper|epyc)/i.test(hit)) hit = `AMD ${hit}`;
+        return hit.replace(/\s+/g, " ");
+      }
     }
-    return out;
+    return null;
   }
 
-  // ─── Sync all desktop/server CPUs from Technical City ────────────────────
-  async function fetchTcCpuPage(proxyBase, path, pg) {
-    const target = `https://technical.city${path}${pg > 1 ? `?pg=${pg}` : ""}`;
-    const url = proxyBase ? `${proxyBase}${encodeURIComponent(target)}` : target;
-    let lastErr;
-    for (let attempt = 0; attempt < 2; attempt++) {
+  function resolveGeekbenchApiUrl(proxyBase, forceRefresh = false) {
+    let base = "";
+    if (proxyBase && /^https?:\/\//i.test(proxyBase)) {
       try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
-        if (res.ok) return await res.text();
-        lastErr = new Error(`Technical City HTTP ${res.status}`);
-        if (res.status < 500) break;
-      } catch (err) {
-        lastErr = err;
+        base = new URL(proxyBase).origin;
+      } catch {
+        base = "";
       }
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
     }
-    throw lastErr;
+    return `${base}/api/benchmarks/cpu/geekbench${forceRefresh ? "?force=1" : ""}`;
   }
 
-  function detectMaxCpuPage(html) {
-    const pgs = [...html.matchAll(/\?pg=(\d+)/g)].map((m) => Number(m[1]));
-    return pgs.length ? Math.min(25, Math.max(1, ...pgs)) : 1;
-  }
-
-  async function syncFromTechCity(proxyBase, pages = null) {
-    const all = [];
-    const seen = new Set();
-    let lastError = null;
-    const paths = ["/en/cpu/intel-rating", "/en/cpu/amd-rating"];
-
-    const addRows = (html) => {
-      for (const r of parseTcCpuHtml(html)) {
-        const k = normCpuKey(r.name);
-        if (k && !seen.has(k)) { seen.add(k); all.push(r); }
-      }
-    };
-
-    for (const p of paths) {
-      let firstHtml = null;
+  async function syncFromGeekbench(proxyBase, forceRefresh = false) {
+    const url = resolveGeekbenchApiUrl(proxyBase, forceRefresh);
+    const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
+    if (!res.ok) {
+      let msg = `Geekbench API HTTP ${res.status}`;
       try {
-        firstHtml = await fetchTcCpuPage(proxyBase, p, 1);
-        addRows(firstHtml);
-      } catch (err) {
-        lastError = err;
-        continue;
-      }
-
-      const detectedMax = detectMaxCpuPage(firstHtml);
-      const maxPages = Number(pages) > 0 ? Math.min(Number(pages), detectedMax) : detectedMax;
-
-      const BATCH = 2;
-      for (let start = 2; start <= maxPages; start += BATCH) {
-        const batch = [];
-        for (let pg = start; pg < start + BATCH && pg <= maxPages; pg++) {
-          batch.push(fetchTcCpuPage(proxyBase, p, pg).catch((err) => { lastError = err; return null; }));
-        }
-        const htmls = await Promise.all(batch);
-        for (const html of htmls) {
-          if (html) addRows(html);
-        }
-      }
+        const errJson = await res.json();
+        if (errJson?.error) msg = errJson.error;
+      } catch { /* ignore */ }
+      throw new Error(msg);
     }
 
-    if (all.length > 0) {
-      rebuildMatchers(all);
-      const compact = activeList.map((c) => ({ name: c.name, score: c.score, tcPath: c.tcPath || null }));
-      try {
-        localStorage.setItem(TC_CPU_CACHE_KEY, JSON.stringify({ ts: Date.now(), list: compact }));
-      } catch (e) {
-        console.warn("CPU cache save failed:", e);
-      }
-      return { count: all.length, total: activeList.length };
-    }
-    if (lastError) throw lastError;
-    throw new Error("No CPU rows parsed from Technical City.");
-  }
+    const payload = await res.json();
+    const rawRows = Array.isArray(payload?.data) ? payload.data : [];
+    const normalized = rawRows
+      .filter((r) => r?.name && (r.singleCoreScore > 0 || r.multiCoreScore > 0))
+      .map((r) => ({
+        name: r.name,
+        brand: r.manufacturer && r.manufacturer !== "Unknown" ? r.manufacturer : detectCpuBrand(r.name),
+        cpuClass: detectCpuClass(r.name),
+        singleCoreScore: r.singleCoreScore ?? null,
+        multiCoreScore: r.multiCoreScore ?? null,
+        score: computeAmdahlGamingScore(r.singleCoreScore, r.multiCoreScore),
+        clockGhz: r.clockGhz ?? null,
+        cores: r.cores ?? null
+      }))
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score);
 
-  function isTechCityCached() {
+    if (!normalized.length) {
+      throw new Error("No CPU benchmark rows returned from Geekbench.");
+    }
+
+    rebuildMatchers(normalized);
+    const compact = activeList.map((c) => ({
+      name: c.name,
+      brand: c.brand,
+      cpuClass: c.cpuClass,
+      singleCoreScore: c.singleCoreScore,
+      multiCoreScore: c.multiCoreScore,
+      score: c.score,
+      clockGhz: c.clockGhz ?? null,
+      cores: c.cores ?? null
+    }));
+
     try {
-      const raw = JSON.parse(localStorage.getItem(TC_CPU_CACHE_KEY) || "null");
-      return !!(raw?.list?.length && Date.now() - raw.ts < TC_CPU_CACHE_TTL);
-    } catch { return false; }
+      localStorage.setItem(GB_CPU_CACHE_KEY, JSON.stringify({ ts: Date.now(), list: compact }));
+    } catch (e) {
+      console.warn("CPU Geekbench cache save failed:", e);
+    }
+
+    return { count: normalized.length, total: activeList.length, cached: Boolean(payload?.meta?.cached) };
+  }
+
+  function isCached() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(GB_CPU_CACHE_KEY) || "null");
+      return Boolean(raw?.list?.length);
+    } catch {
+      return false;
+    }
   }
 
   function cacheTimestamp() {
     try {
-      const raw = JSON.parse(localStorage.getItem(TC_CPU_CACHE_KEY) || "null");
+      const raw = JSON.parse(localStorage.getItem(GB_CPU_CACHE_KEY) || "null");
       return raw?.ts || null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   function clearCache() {
-    localStorage.removeItem(TC_CPU_CACHE_KEY);
+    localStorage.removeItem(GB_CPU_CACHE_KEY);
     activeList = [];
     matchers = [];
   }
 
-  // ─── Init: load cached Technical City data (even if stale, for offline) ──
+  // Load cached Geekbench CPU data on startup (fetch only once)
   (function loadCached() {
     try {
-      const raw = JSON.parse(localStorage.getItem(TC_CPU_CACHE_KEY) || "null");
+      const raw = JSON.parse(localStorage.getItem(GB_CPU_CACHE_KEY) || "null");
       if (raw?.list?.length) {
         rebuildMatchers(raw.list);
       }
@@ -266,11 +270,16 @@
   })();
 
   App.cpuBenchmarks = {
+    sourceName: "Geekbench",
     get list() { return activeList; },
     matchRegex,
-    syncFromTechCity,
+    extractCpuNameFromTitle,
+    syncFromGeekbench,
+    syncFromTechCity: syncFromGeekbench,
     normalizeTitle,
-    isTechCityCached,
+    computeAmdahlGamingScore,
+    isCached,
+    isTechCityCached: isCached,
     cacheTimestamp,
     clearCache
   };

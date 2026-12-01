@@ -73,11 +73,13 @@
       const cls = els.filterClass ? els.filterClass.value : "all";
       const feat = els.filterFeature ? els.filterFeature.value : "all";
       const matchOnly = els.matchedOnly.checked;
+      const statsOnly = els.statsMatchedOnly ? els.statsMatchedOnly.checked : false;
       const priceMin = els.priceMin ? parseFloat(els.priceMin.value) || 0 : 0;
       const priceMax = els.priceMax ? parseFloat(els.priceMax.value) || Infinity : Infinity;
 
       const filtered = items.filter((item) => {
         if (matchOnly && item.matchType === "none") return false;
+        if (statsOnly && !item.specs?.statsMatched) return false;
         if (brand !== "all" && item.brand !== brand) return false;
         if (src !== "all" && item.source !== src) return false;
         if (cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) return false;
@@ -117,16 +119,28 @@
         return;
       }
 
+      const isCpu = category === "cpu";
+      const maxPerf = isCpu ? Math.max(1, ...filtered.map((i) => i.perfScore || 0)) : 100;
+
       els.grid.innerHTML = filtered.map((item, idx) => {
+        const scoreSource = isCpu ? "Geekbench" : "TechCity";
         const badgeCls = item.matchType === "regex" ? "badge-regex" : item.matchType === "ai" ? "badge-ai" : "badge-none";
         const badgeTxt = item.matchType === "regex"
-          ? `✓ ${i18n.t("badgeRegex")}`
+          ? `✓ ${scoreSource}`
           : item.matchType === "ai"
-            ? `✦ ${i18n.t("badgeAi")}`
+            ? `✦ AI · ${scoreSource}`
             : `? ${i18n.t("badgeNone")}`;
+        const statsBadgeHtml = item.specs?.statsMatched
+          ? `<span class="badge badge-stats" title="Hardware specs fetched from Technical City">✓ TechCity Stats</span>`
+          : (item.matchType !== "none"
+            ? `<span class="badge badge-none" title="Technical City hardware specs not found">○ No Stats</span>`
+            : "");
 
-        const tcTarget = item.tcUrl ||
-          `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`;
+        const benchTarget = isCpu
+          ? (item.gbUrl || item.tcUrl || `https://browser.geekbench.com/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`)
+          : (item.tcUrl || `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`);
+        const benchLabel = isCpu ? "📊 Geekbench ↗" : "📊 Technical City ↗";
+        const benchTitle = isCpu ? `${item.canonicalName} — Geekbench` : `${item.canonicalName} — Technical City`;
 
         const specChips = renderSpecChips ? renderSpecChips(item.specs, esc) : "";
         const extraMetrics = renderExtraMetrics ? renderExtraMetrics(item.specs, esc, i18n) : "";
@@ -145,7 +159,10 @@
           <article class="card ${cardWarnCls}">
             <div class="card-top">
               <span class="rank">#${idx + 1}</span>
-              <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
+                ${statsBadgeHtml}
+              </div>
             </div>
             <div>
               <div class="canonical">${esc(item.canonicalName)}</div>
@@ -159,23 +176,36 @@
                 <div class="metric-label">${esc(i18n.t("metricPrice"))}</div>
                 <div class="metric-val">${item.price.toLocaleString()} ${esc(item.currency)}</div>
               </div>
+              ${isCpu ? `
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricSingleCore"))}</div>
+                <div class="metric-val">${item.singleCoreScore ? item.singleCoreScore.toLocaleString() : "—"}</div>
+              </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricMultiCore"))}</div>
+                <div class="metric-val">${item.multiCoreScore ? item.multiCoreScore.toLocaleString() : "—"}</div>
+              </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricGaming"))}</div>
+                <div class="metric-val">${item.perfScore ? Math.round(item.perfScore).toLocaleString() : "—"}</div>
+              </div>` : `
               <div>
                 <div class="metric-label">${esc(i18n.t("metricPerf"))}</div>
                 <div class="metric-val">${item.perfScore ? item.perfScore.toFixed(1) : "—"}</div>
-              </div>
+              </div>`}
               <div>
-                <div class="metric-label">${esc(i18n.t("metricValue"))}</div>
+                <div class="metric-label">${esc(i18n.t(isCpu ? "metricValueCpu" : "metricValue"))}</div>
                 <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
               </div>
               ${extraMetrics}
             </div>
-            <div class="bar-bg" title="${item.perfScore}/100">
-              <div class="bar" style="width:${Math.min(100, item.perfScore || 0)}%"></div>
+            <div class="bar-bg" title="${isCpu ? `${Math.round(item.perfScore || 0)} Gaming` : `${item.perfScore}/100`}">
+              <div class="bar" style="width:${isCpu ? (item.perfScore ? Math.min(100, Math.round((item.perfScore / maxPerf) * 100)) : 0) : Math.min(100, item.perfScore || 0)}%"></div>
             </div>
             <div class="card-foot">
               <span class="card-source">${esc(item.source)}</span>
               <div class="card-actions">
-                <a class="btn btn-secondary btn-sm btn-card" href="${esc(tcTarget)}" target="_blank" rel="noopener" title="${esc(item.canonicalName)} — Technical City">📊 Technical City ↗</a>
+                <a class="btn btn-secondary btn-sm btn-card" href="${esc(benchTarget)}" target="_blank" rel="noopener" title="${esc(benchTitle)}">${benchLabel}</a>
                 <a class="btn btn-secondary btn-sm btn-card btn-card-primary" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(i18n.t("viewListing"))} ↗</a>
               </div>
             </div>
@@ -183,7 +213,17 @@
       }).join("");
     }
 
+    async function ensureBenchmarksCached() {
+      const cached = benchmarks.isCached ? benchmarks.isCached() : benchmarks.isTechCityCached?.();
+      if (cached) return true;
+      const label = benchmarks.sourceName === "Geekbench" ? "Geekbench CPU scores" : "Technical City GPU scores";
+      setStatus(els.status, `Fetching ${label} first…`, "info", true);
+      await syncTechCity(true);
+      return Boolean(benchmarks.isCached ? benchmarks.isCached() : benchmarks.isTechCityCached?.());
+    }
+
     async function processListings(raw) {
+      await ensureBenchmarksCached();
       setStatus(els.status, i18n.t("statusNormalizing", { count: raw.length }), "info", true);
       items = await normalizer.normalizeListings(raw);
       updateStats(items);
@@ -202,8 +242,9 @@
         return;
       }
       els.btnFetch.disabled = true;
-      setStatus(els.status, i18n.t("statusFetching", { count: enabled.length }), "info", true);
       try {
+        await ensureBenchmarksCached();
+        setStatus(els.status, i18n.t("statusFetching", { count: enabled.length }), "info", true);
         const { items: fetched, errors } = await bridgeManager.fetchAllActive(getProxyBase());
         if (fetched.length) {
           await processListings(fetched);
@@ -221,23 +262,26 @@
     }
 
     async function syncTechCity(silent = false, pages = undefined) {
-      const syncFn = benchmarks.syncFromTechnicalCity || benchmarks.syncFromTechCity;
+      const isGeekbench = benchmarks.sourceName === "Geekbench";
+      const sourceLabel = isGeekbench ? "Geekbench" : "Technical City";
+      const syncFn = benchmarks.syncFromGeekbench || benchmarks.syncFromTechnicalCity || benchmarks.syncFromTechCity;
       if (!syncFn) return;
       els.btnSyncTc.disabled = true;
-      if (!silent) setStatus(els.status, "Syncing scores from Technical City…", "info", true);
+      if (!silent) setStatus(els.status, `Syncing scores from ${sourceLabel}…`, "info", true);
       try {
-        const { count, total } = await syncFn(getProxyBase(), pages);
+        const arg2 = isGeekbench ? !silent : pages;
+        const { count, total } = await syncFn(getProxyBase(), arg2);
         if (count > 0) {
           if (items.length) {
             await processListings(items.map((i) => ({ ...i, matchType: undefined, perfScore: undefined, valueScore: undefined })));
           }
-          setStatus(els.status, `Synced ${count} live scores (${total} total). Cache updated for 24h.`, "ok");
+          setStatus(els.status, `Synced ${count} ${sourceLabel} scores (${total} total). Cached.`, "ok");
           if (typeof onRenderBenchmarks === "function") onRenderBenchmarks();
         } else if (!silent) {
-          setStatus(els.status, "Technical City sync returned 0 rows.", "error");
+          setStatus(els.status, `${sourceLabel} sync returned 0 rows.`, "error");
         }
       } catch (err) {
-        if (!silent) setStatus(els.status, `Technical City sync failed: ${err.message}. Run launch_webview.bat for local relay.`, "error");
+        if (!silent) setStatus(els.status, `${sourceLabel} sync failed: ${err.message}. Run launch_webview.bat for local relay.`, "error");
       } finally {
         els.btnSyncTc.disabled = false;
       }
@@ -285,7 +329,7 @@
       els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
       els.btnAiSummary.addEventListener("click", runAiSummary);
 
-      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.priceMin, els.priceMax]
+      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax]
         .filter(Boolean)
         .forEach((el) => {
           el.addEventListener("input", render);
