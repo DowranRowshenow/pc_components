@@ -205,12 +205,22 @@
             <div class="card-foot">
               <span class="card-source">${esc(item.source)}</span>
               <div class="card-actions">
+                <button type="button" class="btn btn-secondary btn-sm btn-card btn-compare ${App.compare?.isSelected(category, item) ? "active" : ""}" data-compare-idx="${idx}" title="Compare">${App.compare?.isSelected(category, item) ? "✓ Comparing" : "⚖️ Compare"}</button>
                 <a class="btn btn-secondary btn-sm btn-card" href="${esc(benchTarget)}" target="_blank" rel="noopener" title="${esc(benchTitle)}">${benchLabel}</a>
                 <a class="btn btn-secondary btn-sm btn-card btn-card-primary" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(i18n.t("viewListing"))} ↗</a>
               </div>
             </div>
           </article>`;
       }).join("");
+
+      els.grid.querySelectorAll(".btn-compare").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = filtered[Number(btn.dataset.compareIdx)];
+          if (item && App.compare?.toggle) {
+            App.compare.toggle(category, item);
+          }
+        });
+      });
     }
 
     async function ensureBenchmarksCached() {
@@ -340,6 +350,8 @@
         updateSourceFilter();
         render();
       });
+
+      document.addEventListener("compare:updated", render);
     }
 
     return {

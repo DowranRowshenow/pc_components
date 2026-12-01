@@ -65,6 +65,7 @@
       btn.classList.add("active");
       document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       if (btn.dataset.tab === "benchmarks") renderBenchmarksTab();
+      if (btn.dataset.tab === "compare") App.renderCompareTab?.();
       if (btn.dataset.tab === "ai") renderAiUsageTab();
       App.renderChatTab?.();
     });
@@ -504,6 +505,7 @@
 
     App.initGpuTab?.();
     App.initCpuTab?.();
+    App.initCompareTab?.() || App.compare?.initCompareTab?.();
 
     const onRelay = location.hostname === "localhost" || location.hostname === "127.0.0.1";
     relayActive = false;

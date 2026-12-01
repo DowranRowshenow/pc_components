@@ -139,5 +139,8 @@
   "cpuClassAll": "Desktop + Serwer",
   "cpuClassDesktop": "Diňe Desktop",
   "cpuClassServer": "Serwer (Xeon / EPYC)",
-  "statusLoadedCpu": "{count} CPU ýüklendi ({matched} bazada tapyldy)."
+  "statusLoadedCpu": "{count} CPU ýüklendi ({matched} bazada tapyldy).",
+  "tabCompare": "Deňeşdir",
+  "btnCompareAdd": "Model goş",
+  "btnCompareClear": "Arassala"
 }

@@ -139,5 +139,8 @@
   "cpuClassAll": "Десктоп + Сервер",
   "cpuClassDesktop": "Только десктоп",
   "cpuClassServer": "Серверные (Xeon / EPYC)",
-  "statusLoadedCpu": "Загружено {count} процессоров ({matched} распознано)."
+  "statusLoadedCpu": "Загружено {count} процессоров ({matched} распознано).",
+  "tabCompare": "Сравнение",
+  "btnCompareAdd": "Добавить модель",
+  "btnCompareClear": "Очистить"
 }

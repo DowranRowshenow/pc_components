@@ -139,5 +139,8 @@
   "cpuClassAll": "Masaüstü + Sunucu",
   "cpuClassDesktop": "Sadece Masaüstü",
   "cpuClassServer": "Sunucu (Xeon / EPYC)",
-  "statusLoadedCpu": "{count} CPU yüklendi ({matched} tanesi eşleşti)."
+  "statusLoadedCpu": "{count} CPU yüklendi ({matched} tanesi eşleşti).",
+  "tabCompare": "Karşılaştır",
+  "btnCompareAdd": "Model Ekle",
+  "btnCompareClear": "Temizle"
 }

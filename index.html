@@ -49,6 +49,7 @@
         <nav class="tabs">
           <button class="tab-btn active" data-tab="listings" data-i18n="tabListings">GPU Listings</button>
           <button class="tab-btn" data-tab="cpus" data-i18n="tabCpus">CPU Listings</button>
+          <button class="tab-btn" data-tab="compare"><span data-i18n="tabCompare">Compare</span> <span id="compareCountPill" class="chat-count-pill">0</span></button>
           <button class="tab-btn" data-tab="benchmarks" data-i18n="tabBenchmarks">Benchmarks</button>
           <button class="tab-btn" data-tab="ai" data-i18n="tabAiUsage">AI Usage</button>
         </nav>
@@ -280,6 +281,24 @@
             </div>
             <div id="aiHistoryList" class="ai-history-list"></div>
           </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: COMPARE (GPU & CPU Side-by-Side)
+    ══════════════════════════════════════════════════════════════════════ -->
+        <div id="tab-compare" class="tab-panel">
+          <div class="compare-toolbar">
+            <select id="compareCategory">
+              <option value="gpu" data-i18n="tcCatGpus">GPUs</option>
+              <option value="cpu" data-i18n="tcCatCpus">CPUs</option>
+            </select>
+            <input id="compareAddInput" class="search" type="text" list="compareModelDatalist"
+              placeholder="Add any GPU/CPU model from benchmarks to compare..." />
+            <datalist id="compareModelDatalist"></datalist>
+            <button id="btnCompareAddModel" class="btn btn-primary btn-sm">＋ <span data-i18n="btnCompareAdd">Add Model</span></button>
+            <button id="btnCompareClear" class="btn btn-secondary btn-sm">🗑 <span data-i18n="btnCompareClear">Clear</span></button>
+          </div>
+          <div id="compareContainer" class="compare-container"></div>
         </div>
 
       </div><!-- /.wrap -->
@@ -524,6 +543,7 @@
   <script src="src/bridges/other-stores.js"></script>
   <script src="src/bridges/cpu-stores.js"></script>
   <script src="src/ui/listings-controller.js"></script>
+  <script src="src/ui/compare-ui.js"></script>
   <script src="src/ui/gpu-ui.js"></script>
   <script src="src/ui/cpu-ui.js"></script>
   <script src="src/ui/app.js"></script>
