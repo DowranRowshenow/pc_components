@@ -1,7 +1,7 @@
 1. Input fields selection boxes ui update
 2. GPU names in CPU. (seperate GPU from app.js too or similar code. its not GPU based anymore)
 3. Main view scrollbar visible
-5. Other websites + Tmcars
+5. Other websites
 4. Used non used ES non ES with yellow warnings?
 6. Show Model names for cpu (Without GPU or something explainable)
 7. AI should analyze product content to be precise to detect (cons with red borders)

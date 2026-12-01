@@ -23,8 +23,8 @@ function send(res, status, body, contentType = "text/plain; charset=utf-8") {
     "Content-Type": contentType,
     "Content-Length": buf.length,
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Requested-With",
+    "Access-Control-Allow-Methods": "GET, POST, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Requested-With, Next-Action, Accept",
     "Cache-Control": "no-store"
   });
   res.end(buf);
@@ -55,15 +55,33 @@ const server = http.createServer(async (req, res) => {
       return send(res, 400, JSON.stringify({ error: "Missing or invalid ?url=" }), MIME[".json"]);
     }
     try {
+      const reqHeaders = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+        "Accept": req.headers["accept"] || "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Accept-Encoding": "identity"
+      };
+      if (req.headers["next-action"]) reqHeaders["Next-Action"] = String(req.headers["next-action"]);
+
+      let reqBody;
+      if (req.method === "POST") {
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of req) {
+          total += chunk.length;
+          if (total > 1024 * 1024) return send(res, 413, JSON.stringify({ error: "Payload too large" }), MIME[".json"]);
+          chunks.push(chunk);
+        }
+        reqBody = Buffer.concat(chunks);
+        reqHeaders["Content-Type"] = req.headers["content-type"] || "text/plain;charset=UTF-8";
+      }
+
       const upstream = await fetch(target, {
+        method: req.method === "POST" ? "POST" : "GET",
         signal: AbortSignal.timeout(25000),
         redirect: "follow",
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-          "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-          "Accept-Encoding": "identity"
-        }
+        headers: reqHeaders,
+        ...(reqBody ? { body: reqBody } : {})
       });
       const text = await upstream.text();
       const ct = upstream.headers.get("content-type") || "text/html; charset=utf-8";

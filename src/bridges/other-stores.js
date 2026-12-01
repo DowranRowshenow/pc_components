@@ -56,16 +56,6 @@
 
   const STORES = [
     {
-      id: "tmcars",
-      name: "TMCars",
-      defaultUrl: "https://tmcars.info/",
-      enabled: false,
-      demo: [
-        { title: "RTX 3070 Ti ASUS TUF Gaming 8GB (в идеале)", price: 7600, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" },
-        { title: "GTX 1050 Ti 4GB MSI срочно", price: 1250, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" }
-      ]
-    },
-    {
       id: "nts",
       name: "NTS",
       defaultUrl: "https://nts.com.tm/",

@@ -411,14 +411,7 @@
     ].join("\n");
   }
 
-  async function callGeminiBatch(titles, catalogNames, apiKey = "", options = {}) {
-    const prompt = buildBatchPrompt(titles, catalogNames, options.category || "gpu");
-    const { text } = await runWithFallback(
-      "Batch Normalize",
-      prompt,
-      { temperature: 0, responseMimeType: "application/json" },
-      apiKey
-    );
+  function parseJsonArray(text) {
     if (!text) return [];
     try {
       const parsed = JSON.parse(text);
@@ -428,6 +421,129 @@
       const parsed = JSON.parse(cleaned);
       return Array.isArray(parsed) ? parsed : [];
     }
+  }
+
+  function selectRelevantCatalogNames(catalogNames, texts, maxNames = 260) {
+    if (catalogNames.length <= maxNames) return catalogNames;
+    const nums = new Set();
+    for (const t of texts) {
+      for (const m of String(t || "").matchAll(/\b\d{3,5}\b/g)) nums.add(m[0]);
+    }
+    const matched = [];
+    const rest = [];
+    for (const name of catalogNames) {
+      const hit = [...nums].some((n) => name.includes(n));
+      if (hit) matched.push(name);
+      else if (rest.length < 80) rest.push(name);
+    }
+    const combined = matched.length ? [...matched, ...rest] : catalogNames.slice(0, maxNames);
+    return combined.slice(0, maxNames);
+  }
+
+  async function callGeminiBatch(titles, catalogNames, apiKey = "", options = {}) {
+    const relevantCatalog = selectRelevantCatalogNames(catalogNames, titles);
+    const prompt = buildBatchPrompt(titles, relevantCatalog, options.category || "gpu");
+    const { text } = await runWithFallback(
+      "Batch Normalize",
+      prompt,
+      { temperature: 0, responseMimeType: "application/json" },
+      apiKey
+    );
+    return parseJsonArray(text);
+  }
+
+  function buildRichAnalysisPrompt(entries, catalogNames, category = "gpu") {
+    const label = category === "cpu" ? "CPU (desktop processor)" : "GPU (graphics card)";
+    const compact = entries.map((e, i) => ({
+      index: i,
+      title: e.title,
+      priceTMT: e.price,
+      description: String(e.description || "").slice(0, 360)
+    }));
+
+    return [
+      `You are a strict PC hardware marketplace analyst evaluating Turkmen/Russian classifieds for ${label} listings.`,
+      `Inspect each entry's title, priceTMT, AND description carefully.`,
+      ``,
+      `Classification rules:`,
+      `- listingType:`,
+      `  * "single": sells one specific standalone ${category.toUpperCase()} (new or used).`,
+      `  * "bundle": sells a ${category.toUpperCase()} bundled with motherboard, cooler, RAM, or full PC ("только в сборе", "plata bilen", "sborka", etc.).`,
+      `  * "multi_item": shop/catalog ad listing MULTIPLE different GPU/CPU models or prices in one post, OR a "starting from" price ("от X манат", "X manatdan başlanýar", multiple prices in description).`,
+      `  * "wanted": buyer ad ("куплю", "купим", "satyn alýas", looking to buy).`,
+      `  * "service": repair, installation, game install, rental, cleaning service.`,
+      `  * "other_part": NOT selling a ${category.toUpperCase()} (e.g., laptop, monitor, cooler, RAM, PSU, motherboard-only, cable).`,
+      `- isTargetPart: true ONLY if listingType is "single", "bundle", or "multi_item" that offers a ${category.toUpperCase()}; false for "wanted", "service", "other_part", or generic full PC ads without a clear ${category.toUpperCase()} focus.`,
+      `- canonicalName: exact model name from ALLOWED_MODELS based on title + description (or "UNKNOWN" if multi_item with varied models, generic gen like "i5 3gen", or not in list).`,
+      `- condition: "used" if б/у, used, b/u, ulanylan, без коробки, scratches, mined, etc.; else "new".`,
+      `- pcBundleOnly: true if sold only as bundle / with PC / with motherboard.`,
+      `- drawbacks: short English array of concrete risks/issues found in title/description (e.g. ["Bundle w/ mobo"], ["Multi-item / starting price"], ["Minor scratches"], ["No box"], ["Broken / for parts"], ["Artifacts"], ["Overheating"], ["Misleading title/price"], ["Needs repair"]). Empty [] if clean.`,
+      `- warningLevel: "danger" for broken/defective/artifacts/for-parts/misleading-price/multi_item; "caution" for bundle/scratches/no-box/repaired/mined; "none" if clean.`,
+      `- reason: brief 4-10 word explanation when warningLevel != "none" or isTargetPart == false; else "".`,
+      ``,
+      `ALLOWED_MODELS:`,
+      catalogNames.join(", "),
+      ``,
+      `ENTRIES:`,
+      JSON.stringify(compact),
+      ``,
+      `OUTPUT_SCHEMA (JSON array, one object per index):`,
+      `[{"index":0,"isTargetPart":true,"listingType":"single","canonicalName":"...","condition":"used","pcBundleOnly":false,"drawbacks":[],"warningLevel":"none","reason":""}]`
+    ].join("\n");
+  }
+
+  /**
+   * Analyze marketplace listings (title + price + description) with AI to filter out
+   * non-target ads, detect multi-item/bundle traps, extract drawbacks, and normalize models.
+   */
+  async function analyzeListingsBatch(entries, apiKey = "", options = {}) {
+    const results = new Map();
+    if (!entries.length || !getOrderedCandidates(apiKey).length) return results;
+
+    const bench = options.benchmarks || App.benchmarks;
+    const category = options.category || "gpu";
+    const catalog = bench.list;
+    const catalogNames = catalog.map((g) => g.name);
+    const byLowerName = new Map(catalog.map((g) => [g.name.toLowerCase(), g]));
+    const batchSize = options.batchSize || 20;
+
+    for (let i = 0; i < entries.length; i += batchSize) {
+      const chunk = entries.slice(i, i + batchSize);
+      const texts = chunk.map((e) => `${e.title} ${e.description || ""}`);
+      const relevantCatalog = selectRelevantCatalogNames(catalogNames, texts);
+      try {
+        const prompt = buildRichAnalysisPrompt(chunk, relevantCatalog, category);
+        const { text } = await runWithFallback(
+          "Marketplace Filter & Audit",
+          prompt,
+          { temperature: 0, responseMimeType: "application/json" },
+          apiKey
+        );
+        const parsed = parseJsonArray(text);
+        for (const row of parsed) {
+          const idx = Number(row?.index);
+          const entry = chunk[idx];
+          if (!entry) continue;
+          const rawName = String(row.canonicalName || "").trim();
+          const matched = rawName && rawName.toUpperCase() !== "UNKNOWN"
+            ? (byLowerName.get(rawName.toLowerCase()) || bench.matchRegex(rawName))
+            : null;
+          results.set(entry.cacheKey, {
+            isTargetPart: row.isTargetPart !== false,
+            listingType: String(row.listingType || "single"),
+            canonicalName: matched ? matched.name : null,
+            condition: row.condition === "used" ? "used" : "new",
+            pcBundleOnly: Boolean(row.pcBundleOnly),
+            drawbacks: Array.isArray(row.drawbacks) ? row.drawbacks.map(String).filter(Boolean).slice(0, 5) : [],
+            warningLevel: ["danger", "caution", "none"].includes(row.warningLevel) ? row.warningLevel : "none",
+            reason: String(row.reason || "").trim()
+          });
+        }
+      } catch (err) {
+        if (typeof options.onError === "function") options.onError(err);
+      }
+    }
+    return results;
   }
 
   async function resolveBatch(titles, apiKey = "", options = {}) {
@@ -584,6 +700,7 @@ ${JSON.stringify(compact, null, 2)}
     buildBatchPrompt,
     callGeminiBatch,
     resolveBatch,
+    analyzeListingsBatch,
     generateSummary,
     runChatWithFallback,
     getUsageStats,

@@ -65,18 +65,34 @@
     });
   }
 
-  const OTHER_CPU_STORES = [
-    {
+  if (App.createTmcarsFetcher && App.parseTmcarsHtml) {
+    cpuBridge.register({
       id: "tmcars-cpu",
       name: "TMCars (CPUs)",
-      defaultUrl: "https://tmcars.info/",
-      enabled: false,
-      source: "tmcars",
-      demo: [
-        { title: "AMD Ryzen 5 5600 AM4 (новый)", price: 1950, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" },
-        { title: "Intel Core i5 13400F LGA1700 б/у", price: 2450, currency: "TMT", url: "https://tmcars.info/", source: "tmcars" }
-      ]
-    },
+      defaultUrl: "https://tmcars.info/others/all/kompyuternaya-tehnika/komplektuyuschie-i-zapcasti?city=all&opts.pc_part_gornush=ppg_prosessor",
+      legacyUrls: ["https://tmcars.info/"],
+      enabled: true,
+      parseHtml: App.parseTmcarsHtml,
+      fetchListings: App.createTmcarsFetcher({ category: "cpu" }),
+      getDemoData() {
+        return [
+          {
+            id: "demo_tmc_cpu_1",
+            title: "Intel core i5 12400F",
+            price: 1750,
+            currency: "TMT",
+            url: "https://tmcars.info/others/all/kompyuternaya-tehnika/komplektuyuschie-i-zapcasti?city=all&opts.pc_part_gornush=ppg_prosessor",
+            source: "tmcars",
+            description: "Intel core i5-12400F arassaja kemi yok",
+            needsAiAnalysis: true,
+            needsAiFilter: true
+          }
+        ];
+      }
+    });
+  }
+
+  const OTHER_CPU_STORES = [
     {
       id: "sumbar-cpu",
       name: "Sumbar Computer (CPUs)",

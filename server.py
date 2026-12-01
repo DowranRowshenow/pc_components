@@ -115,8 +115,8 @@ class RelayHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, HEAD, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With, Next-Action, Accept")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command != "HEAD":
@@ -130,6 +130,56 @@ class RelayHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         self.do_GET()
+
+    def _handle_proxy(self, parsed, method="GET", body=None):
+        qs = urllib.parse.parse_qs(parsed.query)
+        target = (qs.get("url") or [""])[0]
+        if not target or not target.lower().startswith(("http://", "https://")):
+            return self._send_json(400, {"error": "Missing or invalid ?url="})
+
+        req_headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+                if is_android()
+                else "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36"
+            ),
+            "Accept": self.headers.get("Accept") or "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+            "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        }
+        next_action = self.headers.get("Next-Action")
+        if next_action:
+            req_headers["Next-Action"] = next_action
+        if body is not None:
+            req_headers["Content-Type"] = self.headers.get("Content-Type") or "text/plain;charset=UTF-8"
+
+        req = urllib.request.Request(target, data=body, headers=req_headers, method=method)
+        try:
+            ctx = ssl.create_default_context()
+            try:
+                resp = urllib.request.urlopen(req, timeout=25, context=ctx)
+            except ssl.SSLError:
+                # Fallback for Android Pydroid environments with outdated CA bundles
+                unverified = ssl._create_unverified_context()
+                resp = urllib.request.urlopen(req, timeout=25, context=unverified)
+            with resp:
+                data = resp.read()
+                ct = resp.headers.get("Content-Type") or "text/html; charset=utf-8"
+                return self._send(resp.status, data, ct)
+        except urllib.error.HTTPError as e:
+            return self._send(e.code, e.read() or str(e).encode("utf-8"))
+        except Exception as e:
+            return self._send_json(502, {"error": str(e)})
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != "/api/proxy":
+            return self._send(404, b"Not found")
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 1024 * 1024:
+            return self._send_json(413, {"error": "Payload too large"})
+        body = self.rfile.read(length) if length > 0 else b""
+        return self._handle_proxy(parsed, method="POST", body=body)
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -147,40 +197,7 @@ class RelayHandler(BaseHTTPRequestHandler):
             return self._send_json(200, {"relayPort": PORT})
 
         if pathname == "/api/proxy":
-            qs = urllib.parse.parse_qs(parsed.query)
-            target = (qs.get("url") or [""])[0]
-            if not target or not target.lower().startswith(("http://", "https://")):
-                return self._send_json(400, {"error": "Missing or invalid ?url="})
-
-            req = urllib.request.Request(
-                target,
-                headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
-                        "(KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
-                        if is_android()
-                        else "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36"
-                    ),
-                    "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-                    "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-                },
-            )
-            try:
-                ctx = ssl.create_default_context()
-                try:
-                    resp = urllib.request.urlopen(req, timeout=25, context=ctx)
-                except ssl.SSLError:
-                    # Fallback for Android Pydroid environments with outdated CA bundles
-                    unverified = ssl._create_unverified_context()
-                    resp = urllib.request.urlopen(req, timeout=25, context=unverified)
-                with resp:
-                    data = resp.read()
-                    ct = resp.headers.get("Content-Type") or "text/html; charset=utf-8"
-                    return self._send(resp.status, data, ct)
-            except urllib.error.HTTPError as e:
-                return self._send(e.code, e.read() or str(e).encode("utf-8"))
-            except Exception as e:
-                return self._send_json(502, {"error": str(e)})
+            return self._handle_proxy(parsed, method="GET")
 
         # Static file serving (safe path check)
         rel = pathname.lstrip("/") or "index.html"

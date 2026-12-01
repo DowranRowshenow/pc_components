@@ -72,6 +72,9 @@
       const bridge = registry.get(id);
       if (!bridge) throw new Error(`Unknown bridge: ${id}`);
       const target = bridge.url || bridge.defaultUrl;
+      if (typeof bridge.fetchListings === "function") {
+        return bridge.fetchListings(proxyBase, target);
+      }
       const url = proxyBase ? `${proxyBase}${encodeURIComponent(target)}` : target;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 22000);

@@ -130,9 +130,19 @@
 
         const specChips = renderSpecChips ? renderSpecChips(item.specs, esc) : "";
         const extraMetrics = renderExtraMetrics ? renderExtraMetrics(item.specs, esc, i18n) : "";
+        const cardWarnCls = item.warningLevel === "danger" ? "card-danger" : item.warningLevel === "caution" ? "card-caution" : "";
+        const riskFlags = [...(item.drawbacks || [])];
+        if (!riskFlags.length && item.pcBundleOnly) riskFlags.push("Bundle / w/ PC");
+        if (!riskFlags.length && item.condition === "used") riskFlags.push("Used");
+        const riskChipsHtml = riskFlags.length
+          ? `<div class="ai-flags-row">${riskFlags.map((f) => `<span class="risk-chip ${item.warningLevel === "danger" ? "risk-danger" : "risk-caution"}" title="${esc(item.aiReason || f)}">⚠ ${esc(f)}</span>`).join("")}</div>`
+          : "";
+        const descNoteHtml = item.description
+          ? `<div class="card-desc" title="${esc(item.description)}">${esc(item.description)}</div>`
+          : "";
 
         return `
-          <article class="card">
+          <article class="card ${cardWarnCls}">
             <div class="card-top">
               <span class="rank">#${idx + 1}</span>
               <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
@@ -141,6 +151,8 @@
               <div class="canonical">${esc(item.canonicalName)}</div>
               <div class="raw" title="${esc(item.title)}">${esc(item.title)}</div>
             </div>
+            ${descNoteHtml}
+            ${riskChipsHtml}
             ${specChips}
             <div class="metrics">
               <div>
