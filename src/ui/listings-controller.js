@@ -230,7 +230,7 @@
       updateSourceFilter();
       render();
       const matched = items.filter((i) => i.matchType !== "none").length;
-      setStatus(els.status, i18n.t("statusLoaded", { count: items.length, matched }), "ok");
+      setStatus(els.status, i18n.t(category === "cpu" ? "statusLoadedCpu" : "statusLoaded", { count: items.length, matched }), "ok");
       if (typeof onAfterLoad === "function") onAfterLoad(items);
       document.dispatchEvent(new CustomEvent("listings:updated", { detail: { category } }));
     }

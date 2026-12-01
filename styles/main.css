@@ -307,24 +307,62 @@ body {
 .field select,
 .search,
 .controls select,
+.tc-controls select,
 textarea {
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 8px 11px;
-  border-radius: var(--r-sm);
-  font-size: .87rem;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: .85rem;
+  font-weight: 500;
   outline: none;
   font-family: inherit;
   width: 100%;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
 }
 
-.field input:focus-visible,
-.field select:focus-visible,
-.search:focus-visible,
-.controls select:focus-visible,
-textarea:focus-visible {
-  border-color: var(--muted);
+.field input,
+.field select,
+.search,
+.controls select,
+.tc-controls select {
+  min-height: 38px;
+}
+
+.field select,
+.controls select,
+.tc-controls select,
+.chat-session-select,
+.chat-ep-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 13px;
+  cursor: pointer;
+}
+
+.field input:hover,
+.field select:hover,
+.search:hover,
+.controls select:hover,
+.tc-controls select:hover,
+.price-input:hover,
+textarea:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.field input:focus,
+.field select:focus,
+.search:focus,
+.controls select:focus,
+.tc-controls select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 .btn:focus,
@@ -450,36 +488,64 @@ a:focus {
 }
 
 .chk-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: .84rem;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: .83rem;
+  font-weight: 600;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
+  transition: border-color .16s ease, background-color .16s ease, color .16s ease;
+}
+
+.chk-label:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--text);
+}
+
+.chk-label:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+.chk-label input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
 }
 
 .price-range-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .price-input {
-  width: 90px;
-  padding: 6px 8px;
+  width: 96px;
+  min-height: 38px;
+  padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--r-sm);
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text);
   font-size: .84rem;
+  font-weight: 500;
   outline: none;
+  transition: border-color .16s ease, box-shadow .16s ease;
 }
 
 .price-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-bg);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 .price-sep {

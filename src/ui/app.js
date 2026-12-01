@@ -1,7 +1,7 @@
 (function (App) {
   "use strict";
 
-  const { i18n, theme, bridgeManager, normalizer, benchmarks } = App;
+  const { i18n, theme, bridgeManager, benchmarks } = App;
   const { esc } = App.uiHelpers;
 
   // ─── Element refs ──────────────────────────────────────────────────────────
@@ -10,27 +10,7 @@
     themeBtn: $("btnTheme"),
     langSelect: $("langSelect"),
     btnSettings: $("btnSettings"),
-    btnFetch: $("btnFetch"),
-    btnSyncTc: $("btnSyncTc"),
-    btnAiSummary: $("btnAiSummary"),
-    btnBridges: $("btnBridges"),
     btnDemo: $("btnDemo"),
-    status: $("status"),
-    aiSummaryBox: $("aiSummaryBox"),
-    sTotal: $("sTotal"),
-    sMatched: $("sMatched"),
-    sBest: $("sBest"),
-    sAvg: $("sAvg"),
-    searchInput: $("searchInput"),
-    filterBrand: $("filterBrand"),
-    filterSource: $("filterSource"),
-    sortBy: $("sortBy"),
-    filterFeature: $("filterFeature"),
-    matchedOnly: $("matchedOnly"),
-    statsMatchedOnly: $("statsMatchedOnly"),
-    priceMin: $("priceMin"),
-    priceMax: $("priceMax"),
-    grid: $("grid"),
     // Bridge modal
     bridgeModal: $("bridgeModal"),
     bridgeModalTitle: $("bridgeModalTitle"),
@@ -66,8 +46,10 @@
 
   let relayActive = false;
 
-  // ─── Proxy helper (always reads current select value) ─────────────────────
-  function proxyBase() { return els.corsProxy.value; }
+  function notifyStatus(msg, type = "ok") {
+    App.gpuController?.setStatus(msg, type);
+    App.cpuController?.setStatus(msg, type);
+  }
 
   // ─── Theme ────────────────────────────────────────────────────────────────
   function syncThemeBtn() {
@@ -87,55 +69,6 @@
       App.renderChatTab?.();
     });
   });
-
-  // ─── GPU Spec Chips & Extra Metrics ───────────────────────────────────────
-  function renderGpuSpecChips(sp) {
-    if (!sp) return "";
-    return `
-      <div class="gpu-specs-row">
-        ${sp.vramDisplay && sp.vramDisplay !== "—" ? `<span class="spec-chip chip-vram" title="Video Memory">💾 ${esc(sp.vramDisplay)}</span>` : ""}
-        <span class="spec-chip chip-arch" title="GPU Architecture">${esc(sp.arch)}</span>
-        ${sp.hasDlss5
-        ? `<span class="spec-chip chip-dlss5" title="${esc(sp.dlss)}">⚡ ${esc(sp.dlss)}</span>`
-        : sp.hasDlss || (!sp.hasDlss && sp.dlss && sp.dlss !== "—")
-          ? `<span class="spec-chip" title="${esc(sp.dlss)}">${esc(sp.dlss)}</span>`
-          : ""}
-        ${sp.hasFrameGen ? `<span class="spec-chip chip-fg" title="Frame Generation">${esc(sp.frameGen)}</span>` : ""}
-        ${sp.hasRt ? `<span class="spec-chip chip-rt" title="${esc(sp.rtGen)}">${esc(sp.rtGen)}</span>` : ""}
-        ${sp.fp8Native ? `<span class="spec-chip chip-fp8" title="${esc(sp.fp8)}">🧠 ${esc(sp.fp8Short)}</span>` : ""}
-      </div>`;
-  }
-
-  function renderGpuExtraMetrics(sp) {
-    if (!sp) return "";
-    const rtMetric = sp.hasRt && sp.rtScore > 0 ? `
-      <div>
-        <div class="metric-label">${esc(i18n.t("metricRt"))}</div>
-        <div class="metric-val amber">${sp.rtScore.toFixed(1)}</div>
-      </div>` : "";
-    const featMetric = sp.featureScore > 0 ? `
-      <div>
-        <div class="metric-label">${esc(i18n.t("metricFeature"))}</div>
-        <div class="metric-val accent">${sp.featureScore.toFixed(1)}</div>
-      </div>` : "";
-    return rtMetric + featMetric;
-  }
-
-  const gpuCtrl = App.createListingsController({
-    category: "gpu",
-    els,
-    benchmarks,
-    bridgeManager,
-    normalizer,
-    getProxyBase: proxyBase,
-    matchesFeature: (specs, feat) => App.gpuSpecs?.matchesFeatureFilter(specs, feat) ?? true,
-    renderSpecChips: renderGpuSpecChips,
-    renderExtraMetrics: renderGpuExtraMetrics,
-    stripBrandPrefix: (name) => name.replace(/^(NVIDIA GeForce|AMD Radeon)\s+/i, ""),
-    onRenderBenchmarks: renderBenchmarksTab
-  });
-  gpuCtrl.wireEvents();
-  App.getLoadedListings = () => gpuCtrl.getFilteredItems();
 
   // ─── Render Benchmarks tab (GPUs & CPUs) ──────────────────────────────────
   function syncBenchmarkBrandOptions(cat) {
@@ -320,22 +253,22 @@
     fetch("/api/benchmarks/cpu/geekbench", { method: "DELETE" }).catch(() => {});
     fetch("/api/specs", { method: "DELETE" }).catch(() => {});
     renderBenchmarksTab();
-    gpuCtrl.setStatus("Benchmark caches cleared.", "ok");
+    notifyStatus("Benchmark caches cleared.", "ok");
     updateCacheInfo();
   });
   els.btnClearStoreCache.addEventListener("click", () => {
     localStorage.removeItem("gpu_ranker_store_cache_v1");
     localStorage.removeItem("cpu_ranker_store_cache_v1");
-    gpuCtrl.setStatus("Store caches cleared.", "ok"); updateCacheInfo();
+    notifyStatus("Store caches cleared.", "ok"); updateCacheInfo();
   });
   els.btnClearAiCache.addEventListener("click", () => {
     localStorage.removeItem("gpu_ranker_ai_cache_v1");
     localStorage.removeItem("cpu_ranker_ai_cache_v1");
-    gpuCtrl.setStatus("AI title caches cleared.", "ok");
+    notifyStatus("AI title caches cleared.", "ok");
   });
   els.btnClearChatSettings?.addEventListener("click", () => {
     App.aiChat?.clearCache();
-    gpuCtrl.setStatus("AI chat tree cache cleared.", "ok"); updateCacheInfo();
+    notifyStatus("AI chat tree cache cleared.", "ok"); updateCacheInfo();
   });
 
   // ─── AI Providers & Multi-Endpoint Settings UI ────────────────────────────
@@ -528,12 +461,10 @@
 
   els.btnDemo.addEventListener("click", () => {
     els.settingsModal.classList.remove("open");
-    gpuCtrl.processListings(bridgeManager.getAllDemoDataAll());
     document.dispatchEvent(new CustomEvent("demo:load"));
   });
   els.btnResetAiUsage.addEventListener("click", () => App.aiPromptFeed.clearUsage());
 
-  els.btnBridges.addEventListener("click", () => openBridgeModal(bridgeManager, i18n.t("bridgeModalTitle")));
   els.btnCloseBridge.addEventListener("click", () => els.bridgeModal.classList.remove("open"));
 
   els.btnAddEndpoint.addEventListener("click", () => {
@@ -547,7 +478,8 @@
   els.btnSaveSettings.addEventListener("click", () => {
     localStorage.setItem("gpu_ranker_proxy", els.corsProxy.value);
     els.settingsModal.classList.remove("open");
-    gpuCtrl.hideStatus();
+    App.gpuController?.hideStatus();
+    App.cpuController?.hideStatus();
   });
 
   [els.tcCategory, els.tcSearch, els.tcFilterBrand, els.tcFilterClass].filter(Boolean).forEach((el) => {
@@ -570,6 +502,7 @@
     const savedProxy = localStorage.getItem("gpu_ranker_proxy") || "";
     if (savedProxy) els.corsProxy.value = savedProxy;
 
+    App.initGpuTab?.();
     App.initCpuTab?.();
 
     const onRelay = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -592,20 +525,10 @@
     if (!relayActive) {
       $("relayBanner").classList.add("show");
     } else {
-      if (!benchmarks.isTechCityCached()) {
-        await gpuCtrl.syncTechCity(true);
-      }
-      const storeCache = bridgeManager.loadFromStoreCache();
-      if (storeCache?.items?.length) {
-        gpuCtrl.processListings(storeCache.items);
-      } else {
-        await gpuCtrl.fetchActiveBridges();
-      }
       document.dispatchEvent(new CustomEvent("relay:ready"));
     }
 
     renderBenchmarksTab();
-    gpuCtrl.render();
   }
 
   init();
