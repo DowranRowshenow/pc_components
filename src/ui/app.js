@@ -304,7 +304,7 @@
           <div class="ep-grid">
             <div class="field">
               <label>Model</label>
-              <input type="text" class="ep-model" list="models-${esc(ep.id)}" value="${esc(ep.model)}" placeholder="gemini-flash-latest" />
+              <input type="text" class="ep-model" list="models-${esc(ep.id)}" value="${esc(ep.model)}" placeholder="gemini-flash-lite-latest" />
               <datalist id="models-${esc(ep.id)}">
                 ${modelOptions.map((m) => `<option value="${esc(m)}"></option>`).join("")}
               </datalist>
@@ -469,7 +469,7 @@
   els.btnCloseBridge.addEventListener("click", () => els.bridgeModal.classList.remove("open"));
 
   els.btnAddEndpoint.addEventListener("click", () => {
-    const ep = App.aiPromptFeed.addEndpoint({ provider: "gemini", model: "gemini-flash-latest" });
+    const ep = App.aiPromptFeed.addEndpoint({ provider: "gemini", model: "gemini-flash-lite-latest" });
     App.aiPromptFeed.setActiveEndpoint(ep.id);
     renderAiEndpoints();
   });

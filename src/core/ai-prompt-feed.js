@@ -18,12 +18,11 @@
       id: "gemini",
       name: "Google Gemini",
       defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
-      defaultModel: "gemini-flash-latest",
+      defaultModel: "gemini-flash-lite-latest",
       models: [
-        "gemini-flash-latest",
         "gemini-flash-lite-latest",
-        "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
         "gemini-3-flash-preview",
         "gemini-pro-latest"
       ],
@@ -68,8 +67,8 @@
           try {
             const live = await this.listModels(cleanBase, ep.apiKey);
             const preferred = [
-              "gemini-flash-latest",
               "gemini-flash-lite-latest",
+              "gemini-3.5-flash-lite",
               "gemini-3.5-flash",
               "gemini-3-flash-preview"
             ].find((m) => live.includes(m)) || live.find((m) => /flash/i.test(m) && !/tts|image/i.test(m)) || live[0];
@@ -98,7 +97,8 @@
   const DEPRECATED_MODELS = new Set([
     "gemini-2.0-flash",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite"
+    "gemini-2.5-flash-lite",
+    "gemini-flash-latest"
   ]);
 
   // ─── Multi-Endpoint User Storage ──────────────────────────────────────────
@@ -106,17 +106,8 @@
     const legacyKey = (localStorage.getItem(LEGACY_KEY) || "").trim();
     return [
       {
-        id: "ep_gemini_flash",
-        label: "Gemini Flash Latest (Primary)",
-        provider: "gemini",
-        baseUrl: PROVIDERS.gemini.defaultBaseUrl,
-        model: "gemini-flash-latest",
-        apiKey: legacyKey,
-        enabled: true
-      },
-      {
         id: "ep_gemini_lite",
-        label: "Gemini Flash-Lite Latest (Fast)",
+        label: "Gemini Flash-Lite Latest (Primary)",
         provider: "gemini",
         baseUrl: PROVIDERS.gemini.defaultBaseUrl,
         model: "gemini-flash-lite-latest",
@@ -134,11 +125,10 @@
         const next = raw.map((ep) => {
           if (ep.provider === "gemini" && DEPRECATED_MODELS.has(ep.model)) {
             migrated = true;
-            const isLite = /lite/i.test(ep.model);
             return {
               ...ep,
-              model: isLite ? "gemini-flash-lite-latest" : "gemini-flash-latest",
-              label: isLite ? "Gemini Flash-Lite Latest (Fast)" : "Gemini Flash Latest (Primary)"
+              model: "gemini-flash-lite-latest",
+              label: "Gemini Flash-Lite Latest (Primary)"
             };
           }
           return ep;
