@@ -299,7 +299,7 @@
             <select class="ep-provider" style="width:auto">
               ${providers.map((p) => `<option value="${esc(p.id)}" ${p.id === ep.provider ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
             </select>
-            <button type="button" class="btn btn-ghost btn-sm ep-delete" title="Delete endpoint">🗑</button>
+            <button type="button" class="btn btn-ghost btn-sm ep-delete" ${isActive ? 'disabled title="Cannot delete active primary endpoint"' : 'title="Delete endpoint"'}>🗑</button>
           </div>
           <div class="ep-grid">
             <div class="field">
@@ -469,8 +469,7 @@
   els.btnCloseBridge.addEventListener("click", () => els.bridgeModal.classList.remove("open"));
 
   els.btnAddEndpoint.addEventListener("click", () => {
-    const ep = App.aiPromptFeed.addEndpoint({ provider: "gemini", model: "gemini-flash-lite-latest" });
-    App.aiPromptFeed.setActiveEndpoint(ep.id);
+    App.aiPromptFeed.addEndpoint({ provider: "gemini", model: "gemini-flash-lite-latest" });
     renderAiEndpoints();
   });
 

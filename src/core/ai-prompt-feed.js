@@ -192,9 +192,11 @@
   }
 
   function removeEndpoint(id) {
+    if (id === getActiveEndpointId()) return false;
     let eps = getEndpoints().filter((e) => e.id !== id);
     if (!eps.length) eps = defaultEndpoints();
     saveEndpoints(eps);
+    return true;
   }
 
   // Build ordered candidates: preferred or active endpoint first, then other enabled endpoints with API keys
