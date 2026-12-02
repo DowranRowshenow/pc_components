@@ -525,6 +525,26 @@
     </div>
   </div>
 
+  <!-- ── Product Image Lightbox Modal ──────────────────────────────────────── -->
+  <div id="imageLightboxModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Product Images">
+    <div class="lightbox-box">
+      <div class="lightbox-head">
+        <div id="lightboxTitle" class="lightbox-title"></div>
+        <div class="lightbox-head-right">
+          <span id="lightboxCounter" class="lightbox-counter">1 / 1</span>
+          <button id="btnCloseLightbox" class="btn btn-ghost btn-sm" aria-label="Close" title="Close">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <button id="btnLightboxPrev" class="lightbox-nav lightbox-prev" title="Previous">‹</button>
+        <img id="lightboxMainImg" src="" alt="" referrerpolicy="no-referrer" />
+        <button id="btnLightboxNext" class="lightbox-nav lightbox-next" title="Next">›</button>
+      </div>
+      <div id="lightboxStatus" class="lightbox-status"></div>
+      <div id="lightboxThumbs" class="lightbox-thumbs"></div>
+    </div>
+  </div>
+
   <!-- ── Scripts (classic non-module so file:// works) ────────────────────── -->
   <script src="src/core/i18n.js"></script>
   <script src="src/core/theme.js"></script>
@@ -543,6 +563,7 @@
   <script src="src/bridges/other-stores.js"></script>
   <script src="src/bridges/cpu-stores.js"></script>
   <script src="src/ui/listings-controller.js"></script>
+  <script src="src/ui/image-lightbox.js"></script>
   <script src="src/ui/compare-ui.js"></script>
   <script src="src/ui/gpu-ui.js"></script>
   <script src="src/ui/cpu-ui.js"></script>

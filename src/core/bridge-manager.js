@@ -9,6 +9,28 @@
     return Number.isFinite(n) && n > 0 ? n : null;
   }
 
+  function extractImageUrl(container, baseUrl, selector = "img") {
+    if (!container) return null;
+    const img = container.tagName === "IMG" ? container : container.querySelector(selector);
+    if (!img) return null;
+    const candidates = [
+      img.getAttribute("data-src"),
+      img.getAttribute("data-original"),
+      img.getAttribute("data-lazy"),
+      img.getAttribute("src")
+    ];
+    for (const raw of candidates) {
+      const val = String(raw || "").trim();
+      if (!val || /^data:image\/svg/i.test(val) || /src_holder|placeholder/i.test(val)) continue;
+      try {
+        return new URL(val, baseUrl).href;
+      } catch {
+        return val;
+      }
+    }
+    return null;
+  }
+
   /**
    * Create an isolated bridge manager for a hardware category (GPUs, CPUs, etc.).
    */
@@ -165,7 +187,7 @@
       register, getAll, getById, updateBridge,
       fetchBridge, fetchAllActive, testConnection,
       parseManualInput, getAllDemoData, getAllDemoDataAll,
-      loadFromStoreCache, parsePrice
+      loadFromStoreCache, parsePrice, extractImageUrl
     };
   }
 

@@ -154,6 +154,9 @@
         const descNoteHtml = item.description
           ? `<div class="card-desc" title="${esc(item.description)}">${esc(item.description)}</div>`
           : "";
+        const imgHtml = item.image
+          ? `<div class="card-thumb" data-img-idx="${idx}" title="Click to view full image"><img src="${esc(item.image)}" alt="${esc(item.canonicalName)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none'" /></div>`
+          : "";
 
         return `
           <article class="card ${cardWarnCls}">
@@ -164,9 +167,12 @@
                 ${statsBadgeHtml}
               </div>
             </div>
-            <div>
-              <div class="canonical">${esc(item.canonicalName)}</div>
-              <div class="raw" title="${esc(item.title)}">${esc(item.title)}</div>
+            <div class="card-head-row">
+              ${imgHtml}
+              <div class="card-title-wrap">
+                <div class="canonical">${esc(item.canonicalName)}</div>
+                <div class="raw" title="${esc(item.title)}">${esc(item.title)}</div>
+              </div>
             </div>
             ${descNoteHtml}
             ${riskChipsHtml}
@@ -219,6 +225,13 @@
           if (item && App.compare?.toggle) {
             App.compare.toggle(category, item);
           }
+        });
+      });
+
+      els.grid.querySelectorAll(".card-thumb").forEach((thumb) => {
+        thumb.addEventListener("click", () => {
+          const item = filtered[Number(thumb.dataset.imgIdx)];
+          if (item) App.openImageLightbox?.(item);
         });
       });
     }

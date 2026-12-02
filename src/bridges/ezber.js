@@ -1,7 +1,7 @@
 (function (App) {
   "use strict";
 
-  const { parsePrice } = App.bridgeManager;
+  const { parsePrice, extractImageUrl } = App.bridgeManager;
 
   // Real OpenCart UniShop2 HTML structure (Ezber, Pixel, etc.):
   // - name: <a class="product-thumb__name" href="...">
@@ -43,7 +43,9 @@
         try { url = new URL(baseUrl).origin + url; } catch { /* keep relative */ }
       }
 
-      out.push({ title, price, currency: "TMT", url, source });
+      const image = extractImageUrl?.(card, baseUrl, ".product-thumb__image img, img") || null;
+
+      out.push({ title, price, currency: "TMT", url, image, source });
     }
 
     return out;

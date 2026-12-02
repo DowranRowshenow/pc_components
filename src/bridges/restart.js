@@ -1,7 +1,7 @@
 (function (App) {
   "use strict";
 
-  const { parsePrice } = App.bridgeManager;
+  const { parsePrice, extractImageUrl } = App.bridgeManager;
 
   /**
    * Parse Restart Computer (restart.com.tm) OpenCart FrameTheme category HTML.
@@ -42,7 +42,9 @@
         try { url = new URL(baseUrl).origin + url; } catch { /* keep relative */ }
       }
 
-      out.push({ title, price, currency: "TMT", url, source: "restart" });
+      const image = extractImageUrl?.(card, baseUrl, ".product-image img, img") || null;
+
+      out.push({ title, price, currency: "TMT", url, image, source: "restart" });
     }
 
     return out;

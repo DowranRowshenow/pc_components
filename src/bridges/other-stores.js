@@ -1,7 +1,7 @@
 (function (App) {
   "use strict";
 
-  const { parsePrice, register } = App.bridgeManager;
+  const { parsePrice, register, extractImageUrl } = App.bridgeManager;
 
   function createGenericHtmlParser(sourceId) {
     return function parseHtml(html, baseUrl) {
@@ -47,7 +47,9 @@
           }
         }
 
-        out.push({ title, price, currency: "TMT", url, source: sourceId });
+        const image = extractImageUrl?.(card, baseUrl) || null;
+
+        out.push({ title, price, currency: "TMT", url, image, source: sourceId });
       }
 
       return out;

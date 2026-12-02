@@ -198,7 +198,7 @@
           { label: "DLSS", fmt: (i) => (i.specs?.hasDlss ? "Yes" : "—") }
         ];
 
-    const headCols = items.map((item) => {
+    const headCols = items.map((item, idx) => {
       const id = getItemId(item);
       const benchUrl = cat === "cpu"
         ? (item.gbUrl || item.tcUrl || `https://browser.geekbench.com/search?q=${encodeURIComponent(item.canonicalName)}`)
@@ -206,6 +206,7 @@
       return `
         <th>
           <div class="compare-col-head">
+            ${item.image ? `<img class="compare-col-thumb" data-compare-img-idx="${idx}" src="${esc(item.image)}" alt="${esc(item.canonicalName)}" loading="lazy" referrerpolicy="no-referrer" title="Click to view full image" onerror="this.style.display='none'" />` : ""}
             <div class="compare-col-title">${esc(item.canonicalName)}</div>
             <div class="compare-col-sub">${esc(item.source)}${item.condition ? ` · ${esc(item.condition)}` : ""}</div>
             <div class="compare-col-actions">
@@ -243,6 +244,12 @@
 
     container.querySelectorAll(".btn-compare-remove").forEach((btn) => {
       btn.addEventListener("click", () => remove(btn.dataset.cat, btn.dataset.id));
+    });
+    container.querySelectorAll(".compare-col-thumb").forEach((img) => {
+      img.addEventListener("click", () => {
+        const item = items[Number(img.dataset.compareImgIdx)];
+        if (item) App.openImageLightbox?.(item);
+      });
     });
   }
 

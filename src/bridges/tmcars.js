@@ -1,7 +1,7 @@
 (function (App) {
   "use strict";
 
-  const { parsePrice } = App.bridgeManager;
+  const { parsePrice, extractImageUrl } = App.bridgeManager;
   const DESC_CACHE_KEY = "tmcars_desc_cache_v1";
   const DESC_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 h
   const MAX_PAGES = 6; // up to 6 * 40 = 240 listings per sync
@@ -136,12 +136,16 @@
       if (seen.has(key)) continue;
       seen.add(key);
 
+      let image = row?.image ? String(row.image).trim() : null;
+      if (image && image.startsWith("/")) image = origin + image;
+
       out.push({
         id: row?.id ? String(row.id) : null,
         title,
         price,
         currency: "TMT",
         url,
+        image,
         source: "tmcars",
         description: String(row?.description || "").replace(/\s+/g, " ").trim(),
         cityName: row?.cityName || "",
@@ -174,7 +178,8 @@
         href: link?.getAttribute("href") || baseUrl,
         name: titleEl?.textContent?.trim() || "",
         price: parsePrice(priceEl?.textContent),
-        description: descEl?.textContent?.trim() || ""
+        description: descEl?.textContent?.trim() || "",
+        image: extractImageUrl?.(li, baseUrl) || null
       });
     }
     return normalizeRawItems(raw, baseUrl);
