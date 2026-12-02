@@ -106,6 +106,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -124,6 +125,7 @@ body {
   max-width: 1320px;
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-gutter: stable;
   margin: 0 auto;
   padding: 0 24px 60px;
@@ -131,8 +133,8 @@ body {
 
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
 .topbar {
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
+  position: relative;
   z-index: 50;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -172,10 +174,23 @@ body {
 
 /* ── Tabs ────────────────────────────────────────────────────────────────── */
 .tabs {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
   display: flex;
   gap: 2px;
   border-bottom: 2px solid var(--border);
-  margin: 16px 0 20px;
+  margin: 0 0 18px;
+  padding-top: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -2139,11 +2154,42 @@ a:focus {
   }
 
   .topbar {
-    padding: 8px 14px;
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 6px;
   }
 
   .brand h1 {
-    font-size: 1.1rem;
+    font-size: .98rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-tools {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .topbar-tools .btn {
+    padding: 6px 9px;
+    font-size: .78rem;
+  }
+
+  .tabs {
+    padding-top: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    padding: 8px 12px;
+    font-size: .82rem;
+    flex-shrink: 0;
   }
 
   .action-bar .btn {
@@ -2175,7 +2221,18 @@ a:focus {
 
   .grid,
   .tc-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .card-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .bridge-row {
