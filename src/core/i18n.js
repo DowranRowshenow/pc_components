@@ -151,8 +151,8 @@
       tcCatGpus: "GPUs",
       tcCatCpus: "CPUs",
       cpuClassAll: "Desktop + Server",
-      cpuClassDesktop: "Desktop Only",
-      cpuClassServer: "Server (Xeon / EPYC)"
+      cpuClassDesktop: "Desktop",
+      cpuClassServer: "Server"
     },
     ru: {
       appTitle: "Рейтинг Видеокарт",
@@ -299,8 +299,8 @@
       tcCatGpus: "Видеокарты (GPU)",
       tcCatCpus: "Процессоры (CPU)",
       cpuClassAll: "Десктоп + Сервер",
-      cpuClassDesktop: "Только десктоп",
-      cpuClassServer: "Серверные (Xeon / EPYC)"
+      cpuClassDesktop: "Десктоп",
+      cpuClassServer: "Серверные"
     },
     tm: {
       appTitle: "GPU Baha-Öndürijilik Reýtingi",
@@ -447,8 +447,8 @@
       tcCatGpus: "Wideokartlar (GPU)",
       tcCatCpus: "Prosessorlar (CPU)",
       cpuClassAll: "Desktop + Serwer",
-      cpuClassDesktop: "Diňe Desktop",
-      cpuClassServer: "Serwer (Xeon / EPYC)"
+      cpuClassDesktop: "Desktop",
+      cpuClassServer: "Serwer"
     },
     tr: {
       appTitle: "GPU Değer Sıralaması",
@@ -593,8 +593,8 @@
       tcCatGpus: "Ekran Kartları (GPU)",
       tcCatCpus: "İşlemciler (CPU)",
       cpuClassAll: "Masaüstü + Sunucu",
-      cpuClassDesktop: "Sadece Masaüstü",
-      cpuClassServer: "Sunucu (Xeon / EPYC)"
+      cpuClassDesktop: "Masaüstü",
+      cpuClassServer: "Sunucu"
     }
   };
 

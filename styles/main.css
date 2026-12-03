@@ -543,6 +543,21 @@ a:focus {
   cursor: pointer;
 }
 
+.source-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.source-checks:empty {
+  display: none;
+}
+
+.source-chk {
+  text-transform: capitalize;
+}
+
 .price-range-wrap {
   display: flex;
   align-items: center;
@@ -916,6 +931,10 @@ a:focus {
 
 .modal-backdrop.open {
   display: flex;
+}
+
+#bridgeModal.modal-backdrop {
+  z-index: 210;
 }
 
 .modal {
@@ -2240,6 +2259,47 @@ a:focus {
     justify-content: flex-end;
   }
 
+  .compare-toolbar {
+    gap: 8px;
+  }
+
+  .compare-toolbar select,
+  .compare-toolbar .search {
+    width: 100%;
+    flex: none;
+  }
+
+  .compare-toolbar .btn {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: center;
+  }
+
+  .compare-table {
+    font-size: .78rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 8px 10px;
+  }
+
+  .compare-table thead th {
+    min-width: 145px;
+  }
+
+  .compare-table thead th:first-child,
+  .compare-table tbody th {
+    min-width: 110px;
+    width: 110px;
+    max-width: 125px;
+    white-space: normal;
+    font-size: .74rem;
+  }
+
+  .compare-col-title {
+    font-size: .82rem;
+  }
+
   .bridge-row {
     grid-template-columns: auto 1fr auto;
   }
@@ -2373,7 +2433,9 @@ a:focus {
 }
 
 .compare-table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
@@ -2398,10 +2460,20 @@ a:focus {
 .compare-table thead th {
   background: var(--surface-2);
   vertical-align: top;
-  min-width: 190px;
+  min-width: 185px;
+}
+
+.compare-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 155px;
 }
 
 .compare-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   background: var(--surface-2);
   color: var(--muted);
   font-weight: 700;
@@ -2487,6 +2559,165 @@ a:focus {
   background: var(--surface);
   margin-bottom: 4px;
   cursor: zoom-in;
+}
+
+/* ── Modern Custom Select & Multi-Checkbox Dropdown ──────────────────────── */
+.cselect {
+  position: relative;
+  display: inline-block;
+  min-width: 145px;
+}
+
+.cselect-pill {
+  min-width: 82px;
+}
+
+.cselect-compact {
+  min-width: 0;
+  flex: 1;
+}
+
+.cselect-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.cselect-trigger {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 32px 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 13px;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.cselect-pill .cselect-trigger,
+.cselect-compact .cselect-trigger {
+  min-height: 30px;
+  padding: 4px 26px 4px 10px;
+  font-size: .78rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.cselect-trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.cselect.open .cselect-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.cselect-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cselect-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-width: 280px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 120;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cselect.open .cselect-menu {
+  display: flex;
+}
+
+.cselect-opt {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: .83rem;
+  font-weight: 500;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background .12s ease, color .12s ease;
+}
+
+.cselect-opt:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.cselect-opt.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cselect-chk-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: .83rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  text-transform: capitalize;
+  user-select: none;
+  transition: background .12s ease;
+}
+
+.cselect-chk-opt:hover {
+  background: var(--surface-2);
+}
+
+.cselect-chk-opt input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .controls .cselect,
+  .tc-controls .cselect,
+  .compare-toolbar .cselect,
+  .source-checks .cselect {
+    width: 100%;
+  }
 }
 
 .card-thumb {

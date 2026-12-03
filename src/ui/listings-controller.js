@@ -44,6 +44,7 @@
 
     const { i18n } = App;
     let items = [];
+    const uncheckedSources = new Set();
 
     function updateStats(list) {
       els.sTotal.textContent = list.length;
@@ -57,20 +58,27 @@
     }
 
     function updateSourceFilter() {
-      const cur = els.filterSource.value;
+      if (!els.filterSource) return;
       const sources = [...new Set(items.map((i) => i.source))];
-      els.filterSource.innerHTML =
-        `<option value="all">${esc(i18n.t("filterAllSources"))}</option>` +
-        sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-      if (sources.includes(cur)) els.filterSource.value = cur;
+      if (App.customSelect?.renderMultiCheckboxSelect) {
+        App.customSelect.renderMultiCheckboxSelect(els.filterSource, {
+          options: sources,
+          uncheckedSet: uncheckedSources,
+          allLabel: i18n.t("filterAllSources"),
+          onChange: render
+        });
+      }
     }
 
     function getFilteredItems() {
       const q = els.searchInput.value.trim().toLowerCase();
-      const brand = els.filterBrand.value;
-      const src = els.filterSource.value;
+      const brandSet = els.filterBrand?._selectedSet || null;
+      const totalBrands = els.filterBrand ? els.filterBrand.options.length - 1 : 0;
+      const brand = els.filterBrand?.value || "all";
       const sort = els.sortBy.value;
+      const classSet = els.filterClass?._selectedSet || null;
       const cls = els.filterClass ? els.filterClass.value : "all";
+      const featSet = els.filterFeature?._selectedSet || null;
       const feat = els.filterFeature ? els.filterFeature.value : "all";
       const matchOnly = els.matchedOnly.checked;
       const statsOnly = els.statsMatchedOnly ? els.statsMatchedOnly.checked : false;
@@ -80,13 +88,30 @@
       const filtered = items.filter((item) => {
         if (matchOnly && item.matchType === "none") return false;
         if (statsOnly && !item.specs?.statsMatched) return false;
-        if (brand !== "all" && item.brand !== brand) return false;
-        if (src !== "all" && item.source !== src) return false;
-        if (cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) return false;
+        if (brandSet) {
+          if (brandSet.size < totalBrands && !brandSet.has(item.brand)) return false;
+        } else if (brand !== "all" && item.brand !== brand) {
+          return false;
+        }
+        if (uncheckedSources.has(item.source)) return false;
+        if (classSet) {
+          const itemCls = item.specs?.cpuClass || "desktop";
+          if (!classSet.has(itemCls)) return false;
+        } else if (cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) {
+          return false;
+        }
         if (q && !item.title.toLowerCase().includes(q) &&
           !item.canonicalName.toLowerCase().includes(q) &&
           !item.source.toLowerCase().includes(q)) return false;
-        if (matchesFeature && feat !== "all" && !matchesFeature(item.specs, feat)) return false;
+        if (matchesFeature) {
+          if (featSet && featSet.size > 0) {
+            for (const f of featSet) {
+              if (!matchesFeature(item.specs, f)) return false;
+            }
+          } else if (!featSet && feat !== "all" && !matchesFeature(item.specs, feat)) {
+            return false;
+          }
+        }
         if (priceMin > 0 && item.price < priceMin) return false;
         if (priceMax < Infinity && item.price > priceMax) return false;
         return true;
@@ -352,7 +377,7 @@
       els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
       els.btnAiSummary.addEventListener("click", runAiSummary);
 
-      [els.searchInput, els.filterBrand, els.filterSource, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax]
+      [els.searchInput, els.filterBrand, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax]
         .filter(Boolean)
         .forEach((el) => {
           el.addEventListener("input", render);

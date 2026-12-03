@@ -58,15 +58,6 @@
 
   const STORES = [
     {
-      id: "nts",
-      name: "NTS",
-      defaultUrl: "https://nts.com.tm/",
-      enabled: false,
-      demo: [
-        { title: "EVGA GeForce RTX 2060 Super XC Ultra 8GB", price: 4700, currency: "TMT", url: "https://nts.com.tm/", source: "nts" }
-      ]
-    },
-    {
       id: "akyol",
       name: "Akyol",
       defaultUrl: "https://akyol.com.tm/",

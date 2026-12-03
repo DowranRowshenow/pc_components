@@ -105,6 +105,12 @@
 
   async function fetchProductGallery(item) {
     const statusEl = $("lightboxStatus");
+    if (Array.isArray(item?.images) && item.images.length > 1) {
+      currentImages = [...item.images];
+      renderLightbox();
+      if (statusEl) statusEl.textContent = "";
+      return;
+    }
     if (!item?.url || !/^https?:\/\//i.test(item.url)) return;
     if (galleryCache.has(item.url)) {
       currentImages = [...galleryCache.get(item.url)];

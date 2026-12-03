@@ -49,7 +49,8 @@
         <nav class="tabs">
           <button class="tab-btn active" data-tab="listings" data-i18n="tabListings">GPU Listings</button>
           <button class="tab-btn" data-tab="cpus" data-i18n="tabCpus">CPU Listings</button>
-          <button class="tab-btn" data-tab="compare"><span data-i18n="tabCompare">Compare</span> <span id="compareCountPill" class="chat-count-pill">0</span></button>
+          <button class="tab-btn" data-tab="compare"><span data-i18n="tabCompare">Compare</span> <span
+              id="compareCountPill" class="chat-count-pill">0</span></button>
           <button class="tab-btn" data-tab="benchmarks" data-i18n="tabBenchmarks">Benchmarks</button>
           <button class="tab-btn" data-tab="ai" data-i18n="tabAiUsage">AI Usage</button>
         </nav>
@@ -67,8 +68,6 @@
                 City</span></button>
             <button id="btnAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI
                 Summary</span></button>
-            <button id="btnBridges" class="btn btn-secondary">🔗 <span data-i18n="btnBridges">Bridge
-                Manager</span></button>
           </div>
 
           <!-- Status bar -->
@@ -101,14 +100,12 @@
           <section class="controls">
             <input id="searchInput" class="search" type="text" data-i18n-placeholder="searchPlaceholder"
               placeholder="Search GPU model, title, or store..." />
-            <select id="filterBrand">
+            <select id="filterBrand" data-multi-select="exclude">
               <option value="all" data-i18n="filterAllBrands">All Brands</option>
               <option value="NVIDIA">NVIDIA</option>
               <option value="AMD">AMD</option>
             </select>
-            <select id="filterSource">
-              <option value="all" data-i18n="filterAllSources">All Sources</option>
-            </select>
+            <div id="filterSource" class="source-checks" role="group" aria-label="Sources"></div>
             <select id="sortBy">
               <option value="value" data-i18n="sortValue">Best Value (Perf / Price)</option>
               <option value="perf" data-i18n="sortPerf">Highest Performance</option>
@@ -116,7 +113,7 @@
               <option value="price-asc" data-i18n="sortPriceAsc">Price: Low → High</option>
               <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
             </select>
-            <select id="filterFeature">
+            <select id="filterFeature" data-multi-select="include">
               <option value="all" data-i18n="filterAllFeatures">All Features</option>
               <option value="fp8" data-i18n="filterFp8">FP8 Native</option>
               <option value="dlss5" data-i18n="filterDlss5">DLSS 5</option>
@@ -158,8 +155,6 @@
                 (CPU)</span></button>
             <button id="btnCpuAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI
                 Summary</span></button>
-            <button id="btnCpuBridges" class="btn btn-secondary">🔗 <span data-i18n="btnCpuBridges">CPU Bridge
-                Manager</span></button>
           </div>
 
           <!-- Status bar -->
@@ -192,26 +187,23 @@
           <section class="controls">
             <input id="cpuSearchInput" class="search" type="text" data-i18n-placeholder="cpuSearchPlaceholder"
               placeholder="Search CPU model, title, or store..." />
-            <select id="cpuFilterBrand">
+            <select id="cpuFilterBrand" data-multi-select="exclude">
               <option value="all" data-i18n="filterAllBrands">All Brands</option>
               <option value="Intel">Intel</option>
               <option value="AMD">AMD</option>
             </select>
-            <select id="cpuFilterClass">
-              <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop Only</option>
-              <option value="all" data-i18n="cpuClassAll">Desktop + Server</option>
-              <option value="server" data-i18n="cpuClassServer">Server (Xeon / EPYC)</option>
+            <select id="cpuFilterClass" data-multi-select="include">
+              <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop</option>
+              <option value="server" data-i18n="cpuClassServer">Server</option>
             </select>
-            <select id="cpuFilterSource">
-              <option value="all" data-i18n="filterAllSources">All Sources</option>
-            </select>
+            <div id="cpuFilterSource" class="source-checks" role="group" aria-label="Sources"></div>
             <select id="cpuSortBy">
               <option value="value" data-i18n="sortValue">Best Value (Perf / Price)</option>
               <option value="perf" data-i18n="sortPerf">Highest Performance</option>
               <option value="price-asc" data-i18n="sortPriceAsc">Price: Low → High</option>
               <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
             </select>
-            <select id="cpuFilterFeature">
+            <select id="cpuFilterFeature" data-multi-select="include">
               <option value="all" data-i18n="filterAllFeatures">All Features</option>
               <option value="x3d" data-i18n="cpuFilterX3d">3D V-Cache (X3D)</option>
               <option value="igpu" data-i18n="cpuFilterIgpu">Integrated GPU</option>
@@ -258,9 +250,8 @@
               <option value="AMD">AMD</option>
             </select>
             <select id="tcFilterClass" style="display:none">
-              <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop Only</option>
-              <option value="all" data-i18n="cpuClassAll">Desktop + Server</option>
-              <option value="server" data-i18n="cpuClassServer">Server (Xeon / EPYC)</option>
+              <option value="desktop" selected data-i18n="cpuClassDesktop">Desktop</option>
+              <option value="server" data-i18n="cpuClassServer">Server</option>
             </select>
             <div id="tcCacheInfo" class="cache-info"></div>
           </div>
@@ -295,8 +286,10 @@
             <input id="compareAddInput" class="search" type="text" list="compareModelDatalist"
               placeholder="Add any GPU/CPU model from benchmarks to compare..." />
             <datalist id="compareModelDatalist"></datalist>
-            <button id="btnCompareAddModel" class="btn btn-primary btn-sm">＋ <span data-i18n="btnCompareAdd">Add Model</span></button>
-            <button id="btnCompareClear" class="btn btn-secondary btn-sm">🗑 <span data-i18n="btnCompareClear">Clear</span></button>
+            <button id="btnCompareAddModel" class="btn btn-primary btn-sm">＋ <span data-i18n="btnCompareAdd">Add
+                Model</span></button>
+            <button id="btnCompareClear" class="btn btn-secondary btn-sm">🗑 <span
+                data-i18n="btnCompareClear">Clear</span></button>
           </div>
           <div id="compareContainer" class="compare-container"></div>
         </div>
@@ -460,6 +453,15 @@
               </div>
               <div id="settingsRelayStatus" class="settings-relay-pill"></div>
             </div>
+
+            <div class="settings-card" style="margin-top:12px">
+              <div class="cache-row-title" style="margin-bottom:4px">Store Bridges</div>
+              <div class="cache-row-meta" style="margin-bottom:10px">Enable, disable, or test GPU &amp; CPU store scrapers and custom URLs.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button id="btnBridges" class="btn btn-secondary btn-sm">🔗 <span data-i18n="btnBridges">Bridge Manager</span></button>
+                <button id="btnCpuBridges" class="btn btn-secondary btn-sm">🔗 <span data-i18n="btnCpuBridges">CPU Bridge Manager</span></button>
+              </div>
+            </div>
           </section>
 
           <!-- Pane: Cache & Data -->
@@ -559,10 +561,13 @@
   <script src="src/bridges/ezber.js"></script>
   <script src="src/bridges/restart.js"></script>
   <script src="src/bridges/pixel.js"></script>
+  <script src="src/bridges/nts.js"></script>
+  <script src="src/bridges/gold-computers.js"></script>
   <script src="src/bridges/tmcars.js"></script>
   <script src="src/bridges/other-stores.js"></script>
   <script src="src/bridges/cpu-stores.js"></script>
   <script src="src/ui/listings-controller.js"></script>
+  <script src="src/ui/custom-select.js"></script>
   <script src="src/ui/image-lightbox.js"></script>
   <script src="src/ui/compare-ui.js"></script>
   <script src="src/ui/gpu-ui.js"></script>
