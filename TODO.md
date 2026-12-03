@@ -1,4 +1,5 @@
 0. Merge Bridge managers?
+1. Not in stock badges! or filters
 2. Fix readme
 3. Other websites
 4. Used non used ES non ES with yellow warnings?
@@ -12,8 +13,5 @@
 
 https://akyol.com.tm/
 https://sumbar-computer.com/
-https://notebookmerkezi.com.tm/
-https://sabtm.com.tm/
-https://ylym.com.tm/
 https://fortunatm.com.tm/
 https://ussat.com.tm/
