@@ -58,13 +58,6 @@
 
   const STORES = [
     {
-      id: "akyol",
-      name: "Akyol",
-      defaultUrl: "https://akyol.com.tm/",
-      enabled: false,
-      demo: []
-    },
-    {
       id: "sumbar",
       name: "Sumbar Computer",
       defaultUrl: "https://sumbar-computer.com/",

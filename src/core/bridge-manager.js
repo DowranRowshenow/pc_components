@@ -21,7 +21,7 @@
     ];
     for (const raw of candidates) {
       const val = String(raw || "").trim();
-      if (!val || /^data:image\/svg/i.test(val) || /src_holder|placeholder/i.test(val)) continue;
+      if (!val || /^data:image\/svg/i.test(val) || /src_holder|placeholder|lazy-image/i.test(val)) continue;
       try {
         return new URL(val, baseUrl).href;
       } catch {
