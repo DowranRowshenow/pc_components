@@ -18,6 +18,7 @@
         ${sp.hasFrameGen ? `<span class="spec-chip chip-fg" title="Frame Generation">${esc(sp.frameGen)}</span>` : ""}
         ${sp.hasRt ? `<span class="spec-chip chip-rt" title="${esc(sp.rtGen)}">${esc(sp.rtGen)}</span>` : ""}
         ${sp.fp8Native ? `<span class="spec-chip chip-fp8" title="${esc(sp.fp8)}">🧠 ${esc(sp.fp8Short)}</span>` : ""}
+        ${sp.releaseYear ? `<span class="spec-chip" title="Release Year">📅 ${sp.releaseYear}</span>` : ""}
       </div>`;
   }
 
@@ -60,6 +61,10 @@
       statsMatchedOnly: $("statsMatchedOnly"),
       priceMin: $("priceMin"),
       priceMax: $("priceMax"),
+      scoreMin: $("scoreMin"),
+      scoreMax: $("scoreMax"),
+      yearMin: $("yearMin"),
+      yearMax: $("yearMax"),
       grid
     };
 

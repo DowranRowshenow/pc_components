@@ -33,6 +33,9 @@
     if (sp.igpu) {
       parts.push(`<span class="spec-chip chip-fp8" title="${esc(sp.igpuNote || "Integrated Graphics")}">🖥 iGPU</span>`);
     }
+    if (sp.releaseYear) {
+      parts.push(`<span class="spec-chip" title="Release Year">📅 ${sp.releaseYear}</span>`);
+    }
     return parts.length ? `<div class="gpu-specs-row">${parts.join("")}</div>` : "";
   }
 
@@ -70,6 +73,10 @@
       statsMatchedOnly: $("cpuStatsMatchedOnly"),
       priceMin: $("cpuPriceMin"),
       priceMax: $("cpuPriceMax"),
+      scoreMin: $("cpuScoreMin"),
+      scoreMax: $("cpuScoreMax"),
+      yearMin: $("cpuYearMin"),
+      yearMax: $("cpuYearMax"),
       grid
     };
 

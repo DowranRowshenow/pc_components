@@ -437,6 +437,11 @@ def _tc_first_num(val: str):
     return float(m.group(1)) if m else None
 
 
+def _tc_release_year(val: str):
+    m = re.search(r"\b(19\d{2}|20\d{2})\b", str(val or ""))
+    return int(m.group(1)) if m else None
+
+
 def _tc_fetch_html(url: str) -> str:
     req = urllib.request.Request(
         url,
@@ -466,7 +471,7 @@ def fetch_techcity_spec(category: str, name: str, explicit_url: str = None):
         return None
     with _specs_lock:
         cache = _specs_load_cache(cat)
-        if key in cache:
+        if key in cache and "releaseYear" in cache[key]:
             return cache[key]
 
     candidates = []
@@ -538,6 +543,7 @@ def fetch_techcity_spec(category: str, name: str, explicit_url: str = None):
             "igpuNote": igpu_raw if igpu else "",
             "baseClock": kv.get("base clock speed"),
             "boostClock": kv.get("boost clock speed"),
+            "releaseYear": _tc_release_year(kv.get("release date")),
             "tcUrl": resolved_url,
             "fetchedAt": datetime.now(timezone.utc).isoformat(),
         }
@@ -560,6 +566,7 @@ def fetch_techcity_spec(category: str, name: str, explicit_url: str = None):
             "rtCores": round(rt_cores) if rt_cores else None,
             "hasRt": bool(rt_cores and rt_cores > 0),
             "hasDlss": bool(dlss_raw and not re.match(r"^[-–—]|^(no|none)$", dlss_raw, re.I)),
+            "releaseYear": _tc_release_year(kv.get("release date")),
             "tcUrl": resolved_url,
             "fetchedAt": datetime.now(timezone.utc).isoformat(),
         }

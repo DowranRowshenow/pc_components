@@ -127,6 +127,11 @@ function parseFirstNumber(str) {
   return m ? Number(m[1]) : null;
 }
 
+function parseReleaseYear(str) {
+  const m = String(str || "").match(/\b(19\d{2}|20\d{2})\b/);
+  return m ? Number(m[1]) : null;
+}
+
 function parseCpuRows(kv) {
   const cores = parseFirstNumber(kv["physical cores"]);
   const threads = parseFirstNumber(kv["threads"]);
@@ -185,7 +190,8 @@ function parseCpuRows(kv) {
     igpu,
     igpuNote: igpu ? igpuRaw : "",
     baseClock: kv["base clock speed"] || null,
-    boostClock: kv["boost clock speed"] || null
+    boostClock: kv["boost clock speed"] || null,
+    releaseYear: parseReleaseYear(kv["release date"])
   };
 }
 
@@ -214,7 +220,8 @@ function parseGpuRows(kv) {
     cudaCores: cudaCores ? Math.round(cudaCores) : null,
     rtCores: rtCores ? Math.round(rtCores) : null,
     hasRt,
-    hasDlss
+    hasDlss,
+    releaseYear: parseReleaseYear(kv["release date"])
   };
 }
 
@@ -239,7 +246,7 @@ export async function fetchTechCitySpec(category, name, explicitUrl = null) {
   if (!key) return null;
 
   const cache = await loadCache(cat);
-  if (cache[key]) {
+  if (cache[key] && cache[key].releaseYear !== undefined) {
     return cache[key];
   }
 

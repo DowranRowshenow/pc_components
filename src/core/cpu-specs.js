@@ -31,7 +31,7 @@
     const cache = readCpuSpecsCache();
     const missing = models.filter((m) => {
       const k = String(m?.name || "").toLowerCase().replace(/\s+/g, " ").trim();
-      return k && !cache[k];
+      return k && (!cache[k] || cache[k].releaseYear === undefined);
     });
     if (!missing.length) return;
 
@@ -87,7 +87,8 @@
         cores: null,
         threads: null,
         tdp: null,
-        cacheL3: null
+        cacheL3: null,
+        releaseYear: null
       };
     }
 
@@ -107,7 +108,8 @@
       tdp: tc.tdp ?? null,
       cacheL3: tc.cacheL3 ?? null,
       baseClock: tc.baseClock || null,
-      boostClock: tc.boostClock || null
+      boostClock: tc.boostClock || null,
+      releaseYear: tc.releaseYear ?? null
     };
   }
 

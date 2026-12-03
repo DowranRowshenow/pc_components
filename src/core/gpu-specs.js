@@ -31,7 +31,7 @@
     const cache = readGpuSpecsCache();
     const missing = models.filter((m) => {
       const k = String(m?.name || "").toLowerCase().replace(/\s+/g, " ").trim();
-      return k && !cache[k];
+      return k && (!cache[k] || cache[k].releaseYear === undefined);
     });
     if (!missing.length) return;
 
@@ -113,6 +113,7 @@
       busWidth: tc?.busWidth ?? null,
       cudaCores: tc?.cudaCores ?? null,
       rtCores: tc?.rtCores ?? null,
+      releaseYear: tc?.releaseYear ?? null,
       featureScore
     };
   }

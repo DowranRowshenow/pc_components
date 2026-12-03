@@ -1,5 +1,4 @@
 0. Merge Bridge managers?
-1. Gaming Score Range Filter
 2. Fix readme
 3. Other websites
 4. Used non used ES non ES with yellow warnings?
@@ -13,7 +12,6 @@
 
 https://akyol.com.tm/
 https://sumbar-computer.com/
-https://nazarly-store.com.tm/
 https://notebookmerkezi.com.tm/
 https://sabtm.com.tm/
 https://ylym.com.tm/

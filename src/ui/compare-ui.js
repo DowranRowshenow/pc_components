@@ -181,7 +181,8 @@
           { label: "Memory", fmt: (i) => i.specs?.ddr || "—" },
           { label: "PCIe", fmt: (i) => i.specs?.pcie || "—" },
           { label: "Integrated GPU", fmt: (i) => (i.specs?.igpu ? (i.specs.igpuNote || "Yes") : "No") },
-          { label: "Base / Boost Clock", fmt: (i) => (i.specs?.baseClock || i.specs?.boostClock ? `${i.specs.baseClock || "—"} / ${i.specs.boostClock || "—"}` : "—") }
+          { label: "Base / Boost Clock", fmt: (i) => (i.specs?.baseClock || i.specs?.boostClock ? `${i.specs.baseClock || "—"} / ${i.specs.boostClock || "—"}` : "—") },
+          { label: "Release Year", getNum: (i) => i.specs?.releaseYear, mode: "max", fmt: (i) => (i.specs?.releaseYear ? String(i.specs.releaseYear) : "—") }
         ]
       : [
           { label: "Price", getNum: (i) => i.price, mode: "min", fmt: (i) => (i.price > 0 ? `${i.price.toLocaleString()} ${i.currency || "TMT"}` : "Reference") },
@@ -195,7 +196,8 @@
           { label: "TDP", getNum: (i) => i.specs?.tdp, mode: "min", fmt: (i) => (i.specs?.tdp ? `${i.specs.tdp}W` : "—") },
           { label: "CUDA / Shading Cores", getNum: (i) => i.specs?.cudaCores, mode: "max", fmt: (i) => (i.specs?.cudaCores ? i.specs.cudaCores.toLocaleString() : "—") },
           { label: "Ray Tracing Cores", getNum: (i) => i.specs?.rtCores, mode: "max", fmt: (i) => (i.specs?.rtCores ? String(i.specs.rtCores) : (i.specs?.hasRt ? "Yes" : "—")) },
-          { label: "DLSS", fmt: (i) => (i.specs?.hasDlss ? "Yes" : "—") }
+          { label: "DLSS", fmt: (i) => (i.specs?.hasDlss ? "Yes" : "—") },
+          { label: "Release Year", getNum: (i) => i.specs?.releaseYear, mode: "max", fmt: (i) => (i.specs?.releaseYear ? String(i.specs.releaseYear) : "—") }
         ];
 
     const headCols = items.map((item, idx) => {

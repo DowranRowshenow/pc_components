@@ -84,6 +84,10 @@
       const statsOnly = els.statsMatchedOnly ? els.statsMatchedOnly.checked : false;
       const priceMin = els.priceMin ? parseFloat(els.priceMin.value) || 0 : 0;
       const priceMax = els.priceMax ? parseFloat(els.priceMax.value) || Infinity : Infinity;
+      const scoreMin = els.scoreMin ? parseFloat(els.scoreMin.value) || 0 : 0;
+      const scoreMax = els.scoreMax ? parseFloat(els.scoreMax.value) || Infinity : Infinity;
+      const yearMin = els.yearMin ? parseInt(els.yearMin.value, 10) || 0 : 0;
+      const yearMax = els.yearMax ? parseInt(els.yearMax.value, 10) || Infinity : Infinity;
 
       const filtered = items.filter((item) => {
         if (matchOnly && item.matchType === "none") return false;
@@ -114,6 +118,10 @@
         }
         if (priceMin > 0 && item.price < priceMin) return false;
         if (priceMax < Infinity && item.price > priceMax) return false;
+        if (scoreMin > 0 && (item.perfScore || 0) < scoreMin) return false;
+        if (scoreMax < Infinity && (item.perfScore || 0) > scoreMax) return false;
+        if (yearMin > 0 && (!item.specs?.releaseYear || item.specs.releaseYear < yearMin)) return false;
+        if (yearMax < Infinity && (!item.specs?.releaseYear || item.specs.releaseYear > yearMax)) return false;
         return true;
       });
 
@@ -377,7 +385,7 @@
       els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
       els.btnAiSummary.addEventListener("click", runAiSummary);
 
-      [els.searchInput, els.filterBrand, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax]
+      [els.searchInput, els.filterBrand, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax, els.scoreMin, els.scoreMax, els.yearMin, els.yearMax]
         .filter(Boolean)
         .forEach((el) => {
           el.addEventListener("input", render);
