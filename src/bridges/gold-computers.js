@@ -77,13 +77,14 @@
   }
 
   function createGoldFetcher(category) {
-    return async function fetchListings(bridge, proxyBase) {
+    return async function fetchListings(proxyBase, targetUrl) {
+      const base = targetUrl || API_URL;
       const out = [];
       const seen = new Set();
       let lastPage = 1;
 
       for (let pg = 1; pg <= lastPage && pg <= 5; pg++) {
-        const pageUrl = `${bridge.url}${bridge.url.includes("?") ? "&" : "?"}page=${pg}`;
+        const pageUrl = `${base}${base.includes("?") ? "&" : "?"}page=${pg}`;
         const reqUrl = proxyBase ? `${proxyBase}${encodeURIComponent(pageUrl)}` : pageUrl;
         const res = await fetch(reqUrl, { signal: AbortSignal.timeout(20000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
