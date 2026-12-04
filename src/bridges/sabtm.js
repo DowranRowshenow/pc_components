@@ -107,6 +107,9 @@
     };
   }
 
+  App.parseSabtmHtml = parseSabtmHtml;
+  App.createSabtmFetcher = createFetcher;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "sabtm",

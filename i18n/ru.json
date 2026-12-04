@@ -142,5 +142,15 @@
   "statusLoadedCpu": "Загружено {count} процессоров ({matched} распознано).",
   "tabCompare": "Сравнение",
   "btnCompareAdd": "Добавить модель",
-  "btnCompareClear": "Очистить"
+  "btnCompareClear": "Очистить",
+  "tabMbs": "Материнские платы",
+  "tcCatMbs": "Материнские платы",
+  "statusLoadedMb": "Загружено {count} плат ({matched} распознано).",
+  "btnMbBridges": "Мосты мат. плат",
+  "mbBridgeModalTitle": "Менеджер мостов (Мат. платы)",
+  "statBestMb": "Лучшая плата",
+  "mbSearchPlaceholder": "Поиск модели, чипсета, сокета или магазина...",
+  "mbEmptyTitle": "Материнские платы не загружены",
+  "mbEmptyDesc": "Нажмите «Загрузить из мостов» для парсинга.",
+  "mbEmptyFiltered": "Нет плат, подходящих под фильтры."
 }

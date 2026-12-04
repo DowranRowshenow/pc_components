@@ -13,6 +13,11 @@ import {
   fetchTechCitySpecsBatch,
   clearTechCitySpecsCache
 } from "./src/bridges/benchmarks/techcity-specs.js";
+import {
+  fetchMbDbSpec,
+  fetchMbDbSpecsBatch,
+  clearMbDbSpecsCache
+} from "./src/bridges/benchmarks/mbdb-specs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -61,15 +66,24 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (reqUrl.pathname === "/api/specs") {
-    const category = reqUrl.searchParams.get("category") === "cpu" ? "cpu" : "gpu";
+    const rawCat = reqUrl.searchParams.get("category");
+    const category = rawCat === "cpu" ? "cpu" : rawCat === "mb" ? "mb" : "gpu";
     if (req.method === "DELETE") {
-      await clearTechCitySpecsCache(reqUrl.searchParams.get("category") || null);
+      if (rawCat === "mb") {
+        await clearMbDbSpecsCache();
+      } else if (rawCat === "cpu" || rawCat === "gpu") {
+        await clearTechCitySpecsCache(rawCat);
+      } else {
+        await Promise.all([clearTechCitySpecsCache(null), clearMbDbSpecsCache()]);
+      }
       return send(res, 200, JSON.stringify({ ok: true, cleared: true }), MIME[".json"]);
     }
     const name = reqUrl.searchParams.get("name") || "";
     const url = reqUrl.searchParams.get("url") || null;
     if (!name) return send(res, 400, JSON.stringify({ error: "Missing ?name=" }), MIME[".json"]);
-    const spec = await fetchTechCitySpec(category, name, url);
+    const spec = category === "mb"
+      ? await fetchMbDbSpec(name, url)
+      : await fetchTechCitySpec(category, name, url);
     return send(res, 200, JSON.stringify({ ok: Boolean(spec), data: spec }), MIME[".json"]);
   }
 
@@ -83,9 +97,12 @@ const server = http.createServer(async (req, res) => {
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-      const category = body.category === "cpu" ? "cpu" : "gpu";
+      const rawCat = body.category;
+      const category = rawCat === "cpu" ? "cpu" : rawCat === "mb" ? "mb" : "gpu";
       const items = Array.isArray(body.items) ? body.items : [];
-      const data = await fetchTechCitySpecsBatch(category, items);
+      const data = category === "mb"
+        ? await fetchMbDbSpecsBatch(items)
+        : await fetchTechCitySpecsBatch(category, items);
       return send(res, 200, JSON.stringify({ ok: true, data }), MIME[".json"]);
     } catch (err) {
       return send(res, 400, JSON.stringify({ error: err?.message || "Invalid request" }), MIME[".json"]);

@@ -360,11 +360,15 @@ def fetch_geekbench_processors(force_refresh: bool = False) -> dict:
 
 
 _specs_lock = threading.Lock()
-_specs_mem_cache = {"cpu": None, "gpu": None}
+_specs_mem_cache = {"cpu": None, "gpu": None, "mb": None}
 
 
 def _specs_cache_path(category: str) -> Path:
-    return ROOT / ".cache" / ("specs_cpu.json" if category == "cpu" else "specs_gpu.json")
+    if category == "cpu":
+        return ROOT / ".cache" / "specs_cpu.json"
+    if category == "mb":
+        return ROOT / ".cache" / "specs_mb.json"
+    return ROOT / ".cache" / "specs_gpu.json"
 
 
 def _specs_load_cache(category: str) -> dict:
@@ -462,6 +466,132 @@ def _tc_fetch_html(url: str) -> str:
             return raw.decode("utf-8", errors="replace")
     except Exception:
         return ""
+
+
+def _mb_tokenize(s: str):
+    return [t for t in re.split(r"[^a-z0-9]+", str(s or "").lower()) if len(t) >= 2]
+
+
+def _mb_score(q_tokens, cand_text: str) -> float:
+    c_tokens = _mb_tokenize(cand_text)
+    if not c_tokens or not q_tokens:
+        return 0.0
+    hits = 0
+    for qt in q_tokens:
+        if qt in c_tokens:
+            hits += 2
+        elif any(qt in ct or ct in qt for ct in c_tokens):
+            hits += 1
+    return hits - max(0, len(c_tokens) - len(q_tokens)) * 0.15
+
+
+def _mb_search_queries(name: str):
+    cleaned = re.sub(r"^(?:материнская\s+плата|мат\.?\s*плата|мп|motherboard|mainboard|anakart)\s+", "", str(name or ""), flags=re.I)
+    cleaned = re.sub(r"\([^)]*\)", " ", cleaned)
+    cleaned = re.sub(r"\b(?:rev\.?\s*\d+(?:\.\d+)?|v\d+(?:\.\d+)?|retail|oem|box)\b", " ", cleaned, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    queries = [cleaned] if cleaned else []
+    without_brand = re.sub(r"^(?:asus|msi|gigabyte|asrock|biostar|maxsun|colorful|evga|nzxt|supermicro)\s+", "", cleaned, flags=re.I).strip()
+    if without_brand and without_brand not in queries:
+        queries.append(without_brand)
+    tokens = without_brand.split()
+    if len(tokens) > 2:
+        short_q = " ".join(tokens[:2])
+        if short_q and short_q not in queries:
+            queries.append(short_q)
+    return queries
+
+
+def fetch_mbdb_spec(name: str, explicit_url: str = None):
+    key = re.sub(r"\s+", " ", str(name or "")).strip().lower()
+    if not key:
+        return None
+    with _specs_lock:
+        cache = _specs_load_cache("mb")
+        if key in cache and cache[key].get("fetchedAt"):
+            return cache[key]
+
+    resolved_url, raw_html = None, ""
+    if explicit_url and re.match(r"^https://motherboarddb\.com/motherboards/\d+/", explicit_url, re.I):
+        h = _tc_fetch_html(explicit_url)
+        if "<table" in h:
+            resolved_url, raw_html = explicit_url, h
+
+    if not raw_html:
+        queries = _mb_search_queries(name)
+        q_tokens = _mb_tokenize(queries[0] if queries else name)
+        for q in queries:
+            sh = _tc_fetch_html(f"https://motherboarddb.com/motherboards/ajax/table/?search={urllib.parse.quote(q)}")
+            if not sh:
+                continue
+            matches = re.findall(r'<a[^>]+href="(/motherboards/\d+/[^"]+)"[^>]*>([^<]+)</a>', sh, re.I)
+            cands = []
+            for href, text in matches:
+                txt = re.sub(r"\s+", " ", html.unescape(text)).strip()
+                if txt:
+                    cands.append((_mb_score(q_tokens, txt), href))
+            if cands:
+                cands.sort(key=lambda x: x[0], reverse=True)
+                if cands[0][0] > 0:
+                    u = f"https://motherboarddb.com{cands[0][1]}"
+                    dh = _tc_fetch_html(u)
+                    if "<table" in dh:
+                        resolved_url, raw_html = u, dh
+                        break
+
+    if not raw_html:
+        miss = {"found": False, "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        with _specs_lock:
+            cache = _specs_load_cache("mb")
+            cache[key] = miss
+            _specs_save_cache("mb")
+        return miss
+
+    parser = _TcKvTableParser()
+    parser.feed(raw_html)
+    kv = parser.kv
+    socket_raw = re.sub(r"^\d+x\s*", "", kv.get("socket(s)") or kv.get("socket") or "", flags=re.I).strip()
+    socket = re.sub(r"\s+", "", socket_raw.upper()) or None
+    chipset = re.sub(r"^(?:AMD|Intel)\s+", "", kv.get("chipset") or "", flags=re.I).strip() or None
+    ff_raw = kv.get("form factor") or ""
+    ff = None
+    if re.search(r"e-?atx", ff_raw, re.I):
+        ff = "E-ATX"
+    elif re.search(r"mini-?itx", ff_raw, re.I):
+        ff = "Mini-ITX"
+    elif re.search(r"micro-?atx", ff_raw, re.I):
+        ff = "mATX"
+    elif re.search(r"\batx\b", ff_raw, re.I):
+        ff = "ATX"
+    ddr_m = re.search(r"\bDDR[345]\b", kv.get("slot protocol") or "", re.I)
+    ddr = ddr_m.group(0).upper() if ddr_m else None
+    year_m = re.search(r"\b(19\d{2}|20\d{2})\b", kv.get("year") or "")
+    ram_m = re.search(r"(\d+)", kv.get("maximum capacity") or "")
+    wifi_proto = kv.get("wifi protocol") or ""
+    wifi_5g = kv.get("wifi 5ghz support") or ""
+    wifi = bool((wifi_proto and not re.match(r"^(no|none|-)$", wifi_proto, re.I)) or re.match(r"^yes$", wifi_5g, re.I))
+    pcie5 = bool(re.search(r"pci-?e\s*5(?:\.0)?", raw_html, re.I))
+    entry = {
+        "found": True,
+        "manufacturer": kv.get("manufacturer") or None,
+        "releaseYear": int(year_m.group(1)) if year_m else None,
+        "socket": socket,
+        "chipset": chipset,
+        "formFactor": ff,
+        "ddr": ddr,
+        "maxRamSpeed": kv.get("maximum speed") or None,
+        "maxRamGb": int(ram_m.group(1)) if ram_m else None,
+        "audioChip": kv.get("audiochip") or None,
+        "wifi": wifi,
+        "pcie5": pcie5,
+        "mbdbUrl": resolved_url,
+        "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    with _specs_lock:
+        cache = _specs_load_cache("mb")
+        cache[key] = entry
+        _specs_save_cache("mb")
+    return entry
 
 
 def fetch_techcity_spec(category: str, name: str, explicit_url: str = None):
@@ -613,7 +743,7 @@ class RelayHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/specs":
             qs = urllib.parse.parse_qs(parsed.query)
             cat = (qs.get("category") or [None])[0]
-            cats = [cat] if cat in ("cpu", "gpu") else ["cpu", "gpu"]
+            cats = [cat] if cat in ("cpu", "gpu", "mb") else ["cpu", "gpu", "mb"]
             with _specs_lock:
                 for c in cats:
                     _specs_mem_cache[c] = {}
@@ -670,14 +800,15 @@ class RelayHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/specs/batch":
             try:
                 payload = json.loads(body.decode("utf-8") or "{}")
-                cat = "cpu" if payload.get("category") == "cpu" else "gpu"
+                raw_cat = payload.get("category")
+                cat = "cpu" if raw_cat == "cpu" else ("mb" if raw_cat == "mb" else "gpu")
                 items = payload.get("items") or []
                 out = {}
                 for it in items:
                     nm = it if isinstance(it, str) else (it.get("name") if isinstance(it, dict) else None)
                     u = it.get("url") if isinstance(it, dict) else None
                     if nm:
-                        sp = fetch_techcity_spec(cat, nm, u)
+                        sp = fetch_mbdb_spec(nm, u) if cat == "mb" else fetch_techcity_spec(cat, nm, u)
                         if sp:
                             out[nm] = sp
                 return self._send_json(200, {"ok": True, "data": out})
@@ -704,12 +835,13 @@ class RelayHandler(BaseHTTPRequestHandler):
 
         if pathname == "/api/specs":
             qs = urllib.parse.parse_qs(parsed.query)
-            cat = "cpu" if (qs.get("category") or [""])[0] == "cpu" else "gpu"
+            raw_cat = (qs.get("category") or [""])[0]
+            cat = "cpu" if raw_cat == "cpu" else ("mb" if raw_cat == "mb" else "gpu")
             name = (qs.get("name") or [""])[0]
             url = (qs.get("url") or [None])[0]
             if not name:
                 return self._send_json(400, {"error": "Missing ?name="})
-            sp = fetch_techcity_spec(cat, name, url)
+            sp = fetch_mbdb_spec(name, url) if cat == "mb" else fetch_techcity_spec(cat, name, url)
             return self._send_json(200, {"ok": bool(sp), "data": sp})
 
         if pathname == "/api/benchmarks/cpu/geekbench":

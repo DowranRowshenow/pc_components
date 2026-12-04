@@ -142,5 +142,15 @@
   "statusLoadedCpu": "{count} CPU ýüklendi ({matched} bazada tapyldy).",
   "tabCompare": "Deňeşdir",
   "btnCompareAdd": "Model goş",
-  "btnCompareClear": "Arassala"
+  "btnCompareClear": "Arassala",
+  "tabMbs": "Enelik platalar",
+  "tcCatMbs": "Enelik platalar",
+  "statusLoadedMb": "{count} plata ýüklendi ({matched} tapyldy).",
+  "btnMbBridges": "Plata Köprüleri",
+  "mbBridgeModalTitle": "Enelik plata köprüleri",
+  "statBestMb": "Iň gowy plata",
+  "mbSearchPlaceholder": "Model, çipset, soket ýa-da dükan gözle...",
+  "mbEmptyTitle": "Enelik plata ýüklenmedi",
+  "mbEmptyDesc": "Saýtlardan almak üçin «Köprülerden Ýükle» basyň.",
+  "mbEmptyFiltered": "Süzgüçlere gabat gelýän plata tapylmady."
 }

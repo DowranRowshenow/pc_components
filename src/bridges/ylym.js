@@ -99,6 +99,9 @@
     };
   }
 
+  App.parseYlymHtml = parseYlymHtml;
+  App.createYlymFetcher = createFetcher;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "ylym",

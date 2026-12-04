@@ -49,6 +49,7 @@
   function notifyStatus(msg, type = "ok") {
     App.gpuController?.setStatus(msg, type);
     App.cpuController?.setStatus(msg, type);
+    App.mbController?.setStatus(msg, type);
   }
 
   // ─── Theme ────────────────────────────────────────────────────────────────
@@ -251,6 +252,7 @@
     App.cpuBenchmarks?.clearCache?.();
     App.cpuSpecs?.clearCache?.();
     App.gpuSpecs?.clearCache?.();
+    App.mbSpecs?.clearCache?.();
     fetch("/api/benchmarks/cpu/geekbench", { method: "DELETE" }).catch(() => {});
     fetch("/api/specs", { method: "DELETE" }).catch(() => {});
     renderBenchmarksTab();
@@ -260,6 +262,7 @@
   els.btnClearStoreCache.addEventListener("click", () => {
     localStorage.removeItem("gpu_ranker_store_cache_v1");
     localStorage.removeItem("cpu_ranker_store_cache_v1");
+    localStorage.removeItem("mb_ranker_store_cache_v1");
     notifyStatus("Store caches cleared.", "ok"); updateCacheInfo();
   });
   els.btnClearAiCache.addEventListener("click", () => {
@@ -480,6 +483,7 @@
     els.settingsModal.classList.remove("open");
     App.gpuController?.hideStatus();
     App.cpuController?.hideStatus();
+    App.mbController?.hideStatus();
   });
 
   [els.tcCategory, els.tcSearch, els.tcFilterBrand, els.tcFilterClass].filter(Boolean).forEach((el) => {
@@ -504,6 +508,7 @@
 
     App.initGpuTab?.();
     App.initCpuTab?.();
+    App.initMbTab?.();
     App.initCompareTab?.() || App.compare?.initCompareTab?.();
 
     const onRelay = location.hostname === "localhost" || location.hostname === "127.0.0.1";

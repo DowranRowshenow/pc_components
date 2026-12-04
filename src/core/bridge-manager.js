@@ -200,4 +200,8 @@
     configKey: "cpu_ranker_bridges_v1",
     cacheKey: "cpu_ranker_store_cache_v1"
   });
+  App.mbBridgeManager = createBridgeManager({
+    configKey: "mb_ranker_bridges_v1",
+    cacheKey: "mb_ranker_store_cache_v1"
+  });
 })((window.App = window.App || {}));

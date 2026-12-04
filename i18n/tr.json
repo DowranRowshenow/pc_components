@@ -142,5 +142,15 @@
   "statusLoadedCpu": "{count} CPU yüklendi ({matched} tanesi eşleşti).",
   "tabCompare": "Karşılaştır",
   "btnCompareAdd": "Model Ekle",
-  "btnCompareClear": "Temizle"
+  "btnCompareClear": "Temizle",
+  "tabMbs": "Anakartlar",
+  "tcCatMbs": "Anakartlar",
+  "statusLoadedMb": "{count} anakart yüklendi ({matched} tanındı).",
+  "btnMbBridges": "Anakart Köprüleri",
+  "mbBridgeModalTitle": "Anakart Köprü Yöneticisi",
+  "statBestMb": "En İyi Anakart",
+  "mbSearchPlaceholder": "Model, yonga seti, soket veya mağaza ara...",
+  "mbEmptyTitle": "Henüz anakart yüklenmedi",
+  "mbEmptyDesc": "Mağazaları çekmek için \"Aktif Köprüleri Çek\"e tıklayın.",
+  "mbEmptyFiltered": "Mevcut filtrelere uygun anakart bulunamadı."
 }

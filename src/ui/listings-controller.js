@@ -98,10 +98,10 @@
           return false;
         }
         if (uncheckedSources.has(item.source)) return false;
-        if (classSet) {
-          const itemCls = item.specs?.cpuClass || "desktop";
+        if (classSet && classSet.size > 0) {
+          const itemCls = category === "mb" ? (item.specs?.socket || "") : (item.specs?.cpuClass || "desktop");
           if (!classSet.has(itemCls)) return false;
-        } else if (cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) {
+        } else if (!classSet && cls !== "all" && opts.matchesClass && !opts.matchesClass(item, cls)) {
           return false;
         }
         if (q && !item.title.toLowerCase().includes(q) &&
@@ -153,27 +153,32 @@
       }
 
       const isCpu = category === "cpu";
+      const isMb = category === "mb";
       const maxPerf = isCpu ? Math.max(1, ...filtered.map((i) => i.perfScore || 0)) : 100;
 
       els.grid.innerHTML = filtered.map((item, idx) => {
-        const scoreSource = isCpu ? "Geekbench" : "TechCity";
-        const badgeCls = item.matchType === "regex" ? "badge-regex" : item.matchType === "ai" ? "badge-ai" : "badge-none";
-        const badgeTxt = item.matchType === "regex"
+        const scoreSource = isMb ? "MotherboardDB" : (isCpu ? "Geekbench" : "TechCity");
+        const badgeCls = (item.matchType === "regex" || item.matchType === "mbdb") ? "badge-regex" : item.matchType === "ai" ? "badge-ai" : "badge-none";
+        const badgeTxt = (item.matchType === "regex" || item.matchType === "mbdb")
           ? `✓ ${scoreSource}`
           : item.matchType === "ai"
             ? `✦ AI · ${scoreSource}`
             : `? ${i18n.t("badgeNone")}`;
-        const statsBadgeHtml = item.specs?.statsMatched
-          ? `<span class="badge badge-stats" title="Hardware specs fetched from Technical City">✓ TechCity Stats</span>`
-          : (item.matchType !== "none"
-            ? `<span class="badge badge-none" title="Technical City hardware specs not found">○ No Stats</span>`
-            : "");
+        const statsBadgeHtml = isMb
+          ? ""
+          : (item.specs?.statsMatched
+            ? `<span class="badge badge-stats" title="Hardware specs fetched from Technical City">✓ TechCity Stats</span>`
+            : (item.matchType !== "none"
+              ? `<span class="badge badge-none" title="Technical City hardware specs not found">○ No Stats</span>`
+              : ""));
 
-        const benchTarget = isCpu
-          ? (item.gbUrl || item.tcUrl || `https://browser.geekbench.com/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`)
-          : (item.tcUrl || `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`);
-        const benchLabel = isCpu ? "📊 Geekbench ↗" : "📊 Technical City ↗";
-        const benchTitle = isCpu ? `${item.canonicalName} — Geekbench` : `${item.canonicalName} — Technical City`;
+        const benchTarget = isMb
+          ? (item.specs?.mbdbUrl || `https://motherboarddb.com/motherboards/?search=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`)
+          : isCpu
+            ? (item.gbUrl || item.tcUrl || `https://browser.geekbench.com/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`)
+            : (item.tcUrl || `https://technical.city/en/search?q=${encodeURIComponent(item.matchType !== "none" ? item.canonicalName : item.title)}`);
+        const benchLabel = isMb ? "📊 MotherboardDB ↗" : isCpu ? "📊 Geekbench ↗" : "📊 Technical City ↗";
+        const benchTitle = isMb ? `${item.canonicalName} — MotherboardDB` : isCpu ? `${item.canonicalName} — Geekbench` : `${item.canonicalName} — Technical City`;
 
         const specChips = renderSpecChips ? renderSpecChips(item.specs, esc) : "";
         const extraMetrics = renderExtraMetrics ? renderExtraMetrics(item.specs, esc, i18n) : "";
@@ -215,7 +220,19 @@
                 <div class="metric-label">${esc(i18n.t("metricPrice"))}</div>
                 <div class="metric-val">${item.price.toLocaleString()} ${esc(item.currency)}</div>
               </div>
-              ${isCpu ? `
+              ${isMb ? `
+              <div>
+                <div class="metric-label">Socket</div>
+                <div class="metric-val">${esc(item.specs?.socket || "—")}</div>
+              </div>
+              <div>
+                <div class="metric-label">Chipset</div>
+                <div class="metric-val">${esc(item.specs?.chipset || "—")}</div>
+              </div>
+              <div>
+                <div class="metric-label">Memory</div>
+                <div class="metric-val">${esc(item.specs?.ddr || "—")}</div>
+              </div>` : isCpu ? `
               <div>
                 <div class="metric-label">${esc(i18n.t("metricSingleCore"))}</div>
                 <div class="metric-val">${item.singleCoreScore ? item.singleCoreScore.toLocaleString() : "—"}</div>
@@ -227,25 +244,30 @@
               <div>
                 <div class="metric-label">${esc(i18n.t("metricGaming"))}</div>
                 <div class="metric-val">${item.perfScore ? Math.round(item.perfScore).toLocaleString() : "—"}</div>
+              </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricValueCpu"))}</div>
+                <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
               </div>` : `
               <div>
                 <div class="metric-label">${esc(i18n.t("metricPerf"))}</div>
                 <div class="metric-val">${item.perfScore ? item.perfScore.toFixed(1) : "—"}</div>
-              </div>`}
-              <div>
-                <div class="metric-label">${esc(i18n.t(isCpu ? "metricValueCpu" : "metricValue"))}</div>
-                <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
               </div>
+              <div>
+                <div class="metric-label">${esc(i18n.t("metricValue"))}</div>
+                <div class="metric-val green">${item.valueScore ? item.valueScore.toFixed(2) : "—"}</div>
+              </div>`}
               ${extraMetrics}
             </div>
+            ${isMb ? "" : `
             <div class="bar-bg" title="${isCpu ? `${Math.round(item.perfScore || 0)} Gaming` : `${item.perfScore}/100`}">
               <div class="bar" style="width:${isCpu ? (item.perfScore ? Math.min(100, Math.round((item.perfScore / maxPerf) * 100)) : 0) : Math.min(100, item.perfScore || 0)}%"></div>
-            </div>
+            </div>`}
             <div class="card-foot">
               <span class="card-source">${esc(item.source)}</span>
               <div class="card-actions">
                 <button type="button" class="btn btn-secondary btn-sm btn-card btn-compare ${App.compare?.isSelected(category, item) ? "active" : ""}" data-compare-idx="${idx}" title="Compare">${App.compare?.isSelected(category, item) ? "✓ Comparing" : "⚖️ Compare"}</button>
-                <a class="btn btn-secondary btn-sm btn-card" href="${esc(benchTarget)}" target="_blank" rel="noopener" title="${esc(benchTitle)}">${benchLabel}</a>
+                ${isMb ? "" : `<a class="btn btn-secondary btn-sm btn-card" href="${esc(benchTarget)}" target="_blank" rel="noopener" title="${esc(benchTitle)}">${benchLabel}</a>`}
                 <a class="btn btn-secondary btn-sm btn-card btn-card-primary" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(i18n.t("viewListing"))} ↗</a>
               </div>
             </div>
@@ -270,6 +292,7 @@
     }
 
     async function ensureBenchmarksCached() {
+      if (!benchmarks) return true;
       const cached = benchmarks.isCached ? benchmarks.isCached() : benchmarks.isTechCityCached?.();
       if (cached) return true;
       const label = benchmarks.sourceName === "Geekbench" ? "Geekbench CPU scores" : "Technical City GPU scores";
@@ -286,7 +309,8 @@
       updateSourceFilter();
       render();
       const matched = items.filter((i) => i.matchType !== "none").length;
-      setStatus(els.status, i18n.t(category === "cpu" ? "statusLoadedCpu" : "statusLoaded", { count: items.length, matched }), "ok");
+      const loadedKey = category === "cpu" ? "statusLoadedCpu" : category === "mb" ? "statusLoadedMb" : "statusLoaded";
+      setStatus(els.status, i18n.t(loadedKey, { count: items.length, matched }), "ok");
       if (typeof onAfterLoad === "function") onAfterLoad(items);
       document.dispatchEvent(new CustomEvent("listings:updated", { detail: { category } }));
     }
@@ -381,9 +405,9 @@
     }
 
     function wireEvents() {
-      els.btnFetch.addEventListener("click", fetchActiveBridges);
-      els.btnSyncTc.addEventListener("click", () => syncTechCity(false));
-      els.btnAiSummary.addEventListener("click", runAiSummary);
+      els.btnFetch?.addEventListener("click", fetchActiveBridges);
+      els.btnSyncTc?.addEventListener("click", () => syncTechCity(false));
+      els.btnAiSummary?.addEventListener("click", runAiSummary);
 
       [els.searchInput, els.filterBrand, els.sortBy, els.filterClass, els.filterFeature, els.matchedOnly, els.statsMatchedOnly, els.priceMin, els.priceMax, els.scoreMin, els.scoreMax, els.yearMin, els.yearMax]
         .filter(Boolean)

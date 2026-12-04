@@ -85,6 +85,9 @@
     };
   }
 
+  App.parseNazarlyHtml = parseNazarlyHtml;
+  App.createNazarlyFetcher = createNazarlyFetcher;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "nazarly",

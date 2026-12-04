@@ -94,6 +94,9 @@
     };
   }
 
+  App.parseNotebookMerkeziHtml = parseNotebookMerkeziHtml;
+  App.createNotebookMerkeziFetcher = createFetcher;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "notebookmerkezi",

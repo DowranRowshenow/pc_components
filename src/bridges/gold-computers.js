@@ -5,7 +5,9 @@
   const STORAGE_BASE = "http://admin.gold-computers.com/storage/";
   const PRODUCT_BASE = "https://www.gold-computers.com/product/";
 
-  const NON_COMPONENT_RE = /\b(системный\s*блок|mini\s*pc|gaming\s*pc|корпус|материнская|udimm|ddr[45]\s+up\s+to|kit\s*\(\d+gb|\bx870\b|\bx670\b|\bb760|\bb650|\bz490|\bz790)\b/i;
+  const NON_COMPONENT_RE = /\b(системный\s*блок|mini\s*pc|gaming\s*pc|корпус|udimm|ddr[45]\s+up\s+to\s+0|kit\s*\(\d+gb)\b/i;
+  const MB_EXCLUDE_RE = /\b(системный\s*блок|mini\s*pc|gaming\s*pc|корпус|udimm|kit\s*\(\d+gb|\brtx\s*\d|\bgtx\s*\d|\brx\s*\d|processor)\b/i;
+  const MB_RE = /\b(материнская|мп\s+|motherboard|mainboard|socket\s*am[45]|lga\s*(?:1700|1851|1200)|[zxba]\d{3}e?\b)/i;
   const GPU_RE = /\b(geforce|radeon|rtx\s*\d|gtx\s*\d|rx\s*\d{3,4}|arc\s*[ab]\d{3})\b/i;
   const CPU_RE = /\b(processor|core\s*i[3579]-\d|core\s*ultra|ryzen\s*[3579]|threadripper|epyc|xeon)\b/i;
 
@@ -30,7 +32,9 @@
   }
 
   function isTargetCategory(name, category) {
-    if (!name || NON_COMPONENT_RE.test(name)) return false;
+    if (!name) return false;
+    if (category === "mb") return !MB_EXCLUDE_RE.test(name) && MB_RE.test(name);
+    if (NON_COMPONENT_RE.test(name) || MB_RE.test(name)) return false;
     if (category === "gpu") return GPU_RE.test(name) && !/\b(processor|core\s*i[3579]|ryzen)\b/i.test(name);
     return CPU_RE.test(name);
   }
@@ -103,6 +107,9 @@
       return out;
     };
   }
+
+  App.parseGoldJson = parseGoldJson;
+  App.createGoldFetcher = createGoldFetcher;
 
   // GPU bridge
   App.bridgeManager.register({

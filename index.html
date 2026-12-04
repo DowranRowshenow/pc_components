@@ -49,6 +49,7 @@
         <nav class="tabs">
           <button class="tab-btn active" data-tab="listings" data-i18n="tabListings">GPU Listings</button>
           <button class="tab-btn" data-tab="cpus" data-i18n="tabCpus">CPU Listings</button>
+          <button class="tab-btn" data-tab="mbs" data-i18n="tabMbs">Motherboards</button>
           <button class="tab-btn" data-tab="compare"><span data-i18n="tabCompare">Compare</span> <span
               id="compareCountPill" class="chat-count-pill">0</span></button>
           <button class="tab-btn" data-tab="benchmarks" data-i18n="tabBenchmarks">Benchmarks</button>
@@ -255,6 +256,91 @@
         </div>
 
         <!-- ══════════════════════════════════════════════════════════════════════
+         TAB: MOTHERBOARDS
+    ══════════════════════════════════════════════════════════════════════ -->
+        <div id="tab-mbs" class="tab-panel">
+          <div class="action-bar">
+            <button id="btnMbFetch" class="btn btn-primary">🔄 <span data-i18n="btnFetch">Fetch Active
+                Bridges</span></button>
+            <button id="btnMbAiSummary" class="btn btn-secondary">✨ <span data-i18n="btnAiSummary">AI
+                Summary</span></button>
+          </div>
+          <div id="mbStatus" class="status"></div>
+          <section id="mbAiSummaryBox" class="ai-summary"></section>
+
+          <section class="stats" style="margin-top:14px">
+            <div class="stat">
+              <div class="stat-label" data-i18n="statTotal">Total Listings</div>
+              <div class="stat-value" id="sMbTotal">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" data-i18n="statMatched">Matched to Specs</div>
+              <div class="stat-value" id="sMbMatched">0</div>
+            </div>
+            <div class="stat hi">
+              <div class="stat-label">🏆 <span data-i18n="statBestMb">Best Value Board</span></div>
+              <div class="stat-value" id="sMbBest">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" data-i18n="statAvg">Average Price</div>
+              <div class="stat-value" id="sMbAvg">—</div>
+            </div>
+          </section>
+
+          <section class="controls">
+            <input id="mbSearchInput" class="search" type="text" data-i18n-placeholder="mbSearchPlaceholder"
+              placeholder="Search motherboard model, chipset, socket, or store..." />
+            <select id="mbFilterBrand" data-multi-select="exclude">
+              <option value="all" data-i18n="filterAllBrands">All Brands</option>
+              <option value="ASUS">ASUS</option>
+              <option value="MSI">MSI</option>
+              <option value="Gigabyte">Gigabyte</option>
+              <option value="ASRock">ASRock</option>
+              <option value="Biostar">Biostar</option>
+              <option value="Maxsun">Maxsun</option>
+              <option value="Colorful">Colorful</option>
+            </select>
+            <select id="mbFilterSocket" data-multi-select="include">
+              <option value="all">All Sockets</option>
+              <option value="AM5">AM5</option>
+              <option value="AM4">AM4</option>
+              <option value="LGA1851">LGA1851</option>
+              <option value="LGA1700">LGA1700</option>
+              <option value="LGA1200">LGA1200</option>
+              <option value="LGA1151">LGA1151</option>
+            </select>
+            <div id="mbFilterSource" class="source-checks" role="group" aria-label="Sources"></div>
+            <select id="mbSortBy">
+              <option value="price-asc" data-i18n="sortPriceAsc">Price: Low → High</option>
+              <option value="price-desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+              <option value="perf">Chipset Tier</option>
+              <option value="value" data-i18n="sortValue">Best Value (Tier / Price)</option>
+            </select>
+            <select id="mbFilterFeature" data-multi-select="include">
+              <option value="all" data-i18n="filterAllFeatures">All Features</option>
+              <option value="ddr5">DDR5</option>
+              <option value="ddr4">DDR4</option>
+              <option value="wifi">Wi-Fi</option>
+              <option value="pcie5">PCIe 5.0</option>
+              <option value="atx">ATX</option>
+              <option value="matx">mATX</option>
+              <option value="itx">Mini-ITX</option>
+            </select>
+            <label class="chk-label">
+              <input type="checkbox" id="mbMatchedOnly" />
+              <span data-i18n="matchedOnly">Matched only</span>
+            </label>
+            <div class="price-range-wrap">
+              <input id="mbPriceMin" class="price-input" type="number" min="0" placeholder="Min TMT" />
+              <span class="price-sep">–</span>
+              <input id="mbPriceMax" class="price-input" type="number" min="0" placeholder="Max TMT" />
+            </div>
+          </section>
+
+          <main id="mbGrid" class="grid"></main>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
          TAB: BENCHMARKS (Technical City data)
     ══════════════════════════════════════════════════════════════════════ -->
         <div id="tab-benchmarks" class="tab-panel">
@@ -302,6 +388,7 @@
             <select id="compareCategory">
               <option value="gpu" data-i18n="tcCatGpus">GPUs</option>
               <option value="cpu" data-i18n="tcCatCpus">CPUs</option>
+              <option value="mb" data-i18n="tcCatMbs">Motherboards</option>
             </select>
             <input id="compareAddInput" class="search" type="text" list="compareModelDatalist"
               placeholder="Add any GPU/CPU model from benchmarks to compare..." />
@@ -483,6 +570,8 @@
                     Manager</span></button>
                 <button id="btnCpuBridges" class="btn btn-secondary btn-sm">🔗 <span data-i18n="btnCpuBridges">CPU
                     Bridge Manager</span></button>
+                <button id="btnMbBridges" class="btn btn-secondary btn-sm">🔗 <span data-i18n="btnMbBridges">Motherboard
+                    Bridge Manager</span></button>
               </div>
             </div>
           </section>
@@ -577,6 +666,7 @@
   <script src="src/core/cpu-benchmarks.js"></script>
   <script src="src/core/gpu-specs.js"></script>
   <script src="src/core/cpu-specs.js"></script>
+  <script src="src/core/mb-specs.js"></script>
   <script src="src/core/ai-prompt-feed.js"></script>
   <script src="src/core/ai-chat.js"></script>
   <script src="src/core/normalizer.js"></script>
@@ -596,12 +686,14 @@
   <script src="src/bridges/tmcars.js"></script>
   <script src="src/bridges/other-stores.js"></script>
   <script src="src/bridges/cpu-stores.js"></script>
+  <script src="src/bridges/mb-stores.js"></script>
   <script src="src/ui/listings-controller.js"></script>
   <script src="src/ui/custom-select.js"></script>
   <script src="src/ui/image-lightbox.js"></script>
   <script src="src/ui/compare-ui.js"></script>
   <script src="src/ui/gpu-ui.js"></script>
   <script src="src/ui/cpu-ui.js"></script>
+  <script src="src/ui/mb-ui.js"></script>
   <script src="src/ui/app.js"></script>
   <script src="src/ui/chat-ui.js"></script>
   <script src="src/desktop/electron.js"></script>

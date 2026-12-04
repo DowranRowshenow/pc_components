@@ -142,5 +142,15 @@
   "statusLoadedCpu": "Loaded {count} CPUs ({matched} matched to benchmarks).",
   "tabCompare": "Compare",
   "btnCompareAdd": "Add Model",
-  "btnCompareClear": "Clear"
+  "btnCompareClear": "Clear",
+  "tabMbs": "Motherboards",
+  "tcCatMbs": "Motherboards",
+  "statusLoadedMb": "Loaded {count} motherboards ({matched} parsed).",
+  "btnMbBridges": "Motherboard Bridge Manager",
+  "mbBridgeModalTitle": "Motherboard Bridge Manager",
+  "statBestMb": "Best Value Board",
+  "mbSearchPlaceholder": "Search motherboard model, chipset, socket, or store...",
+  "mbEmptyTitle": "No motherboards loaded yet",
+  "mbEmptyDesc": "Click \"Fetch Active Bridges\" to scrape stores.",
+  "mbEmptyFiltered": "No motherboards match your current filters."
 }

@@ -45,6 +45,8 @@
     return out;
   }
 
+  App.parseSumbarHtml = parseSumbarHtml;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "sumbar",

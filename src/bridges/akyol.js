@@ -98,6 +98,9 @@
     };
   }
 
+  App.parseAkyolHtml = parseAkyolHtml;
+  App.createAkyolFetcher = createFetcher;
+
   // GPU bridge
   App.bridgeManager.register({
     id: "akyol",

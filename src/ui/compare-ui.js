@@ -4,16 +4,17 @@
   const STORAGE_KEY = "gpu_ranker_compare_v1";
   const $ = (id) => document.getElementById(id);
 
-  let state = { category: "gpu", gpu: [], cpu: [] };
+  let state = { category: "gpu", gpu: [], cpu: [], mb: [] };
 
   function loadState() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (raw && typeof raw === "object") {
         state = {
-          category: raw.category === "cpu" ? "cpu" : "gpu",
+          category: raw.category === "cpu" ? "cpu" : raw.category === "mb" ? "mb" : "gpu",
           gpu: Array.isArray(raw.gpu) ? raw.gpu : [],
-          cpu: Array.isArray(raw.cpu) ? raw.cpu : []
+          cpu: Array.isArray(raw.cpu) ? raw.cpu : [],
+          mb: Array.isArray(raw.mb) ? raw.mb : []
         };
       }
     } catch { /* ignore */ }
@@ -29,19 +30,23 @@
     return item.compareId || item.url || `${item.canonicalName || item.title}|${item.source || ""}|${item.price || 0}`;
   }
 
+  function normCat(category) {
+    return category === "cpu" ? "cpu" : category === "mb" ? "mb" : "gpu";
+  }
+
   function isSelected(category, item) {
-    const cat = category === "cpu" ? "cpu" : "gpu";
+    const cat = normCat(category);
     const id = getItemId(item);
     return state[cat].some((x) => getItemId(x) === id);
   }
 
   function updatePill() {
     const pill = $("compareCountPill");
-    if (pill) pill.textContent = String(state.gpu.length + state.cpu.length);
+    if (pill) pill.textContent = String(state.gpu.length + state.cpu.length + state.mb.length);
   }
 
   function toggle(category, item) {
-    const cat = category === "cpu" ? "cpu" : "gpu";
+    const cat = normCat(category);
     const id = getItemId(item);
     const idx = state[cat].findIndex((x) => getItemId(x) === id);
     if (idx >= 0) {
@@ -75,22 +80,52 @@
     render();
   }
 
+  function getMbCandidates() {
+    const loaded = App.getLoadedMbListings?.() || [];
+    if (loaded.length) return loaded;
+    return App.mbBridgeManager?.loadFromStoreCache()?.items || [];
+  }
+
   function populateDatalist() {
     const dl = $("compareModelDatalist");
     const catEl = $("compareCategory");
     if (!dl || !catEl) return;
-    const cat = catEl.value === "cpu" ? "cpu" : "gpu";
+    const cat = normCat(catEl.value);
+    const esc = App.uiHelpers?.esc || ((s) => String(s));
+
+    if (cat === "mb") {
+      const names = [...new Set(getMbCandidates().map((m) => m.canonicalName || m.title).filter(Boolean))];
+      dl.innerHTML = names.map((n) => `<option value="${esc(n)}"></option>`).join("");
+      return;
+    }
+
     const bench = cat === "cpu" ? App.cpuBenchmarks : App.benchmarks;
     const list = bench?.list || [];
-    const esc = App.uiHelpers?.esc || ((s) => String(s));
     dl.innerHTML = list.map((m) => `<option value="${esc(m.name)}"></option>`).join("");
   }
 
   async function addModelByName(nameInput) {
     const catEl = $("compareCategory");
-    const cat = catEl?.value === "cpu" ? "cpu" : "gpu";
+    const cat = normCat(catEl?.value);
     const q = String(nameInput || "").trim().toLowerCase();
     if (!q) return;
+
+    if (cat === "mb") {
+      const list = getMbCandidates();
+      const hit =
+        list.find((m) => (m.canonicalName || m.title || "").toLowerCase() === q) ||
+        list.find((m) => (m.canonicalName || m.title || "").toLowerCase().includes(q));
+      if (!hit) return;
+      const item = hit.specs ? hit : (await App.mbNormalizer.normalizeListings([hit]))[0];
+      if (item && !isSelected("mb", item)) {
+        state.mb.push({ ...item, compareId: getItemId(item) });
+        state.category = "mb";
+        saveState();
+        updatePill();
+        render();
+      }
+      return;
+    }
 
     const bench = cat === "cpu" ? App.cpuBenchmarks : App.benchmarks;
     const list = bench?.list || [];
@@ -153,7 +188,7 @@
     }
     populateDatalist();
 
-    const cat = state.category === "cpu" ? "cpu" : "gpu";
+    const cat = normCat(state.category);
     const items = state[cat];
     const esc = App.uiHelpers?.esc || ((s) => String(s));
 
@@ -166,7 +201,17 @@
       return;
     }
 
-    const rows = cat === "cpu"
+    const rows = cat === "mb"
+      ? [
+          { label: "Price", getNum: (i) => i.price, mode: "min", fmt: (i) => (i.price > 0 ? `${i.price.toLocaleString()} ${i.currency || "TMT"}` : "Reference") },
+          { label: "Socket", fmt: (i) => i.specs?.socket || "—" },
+          { label: "Chipset", fmt: (i) => i.specs?.chipset || "—" },
+          { label: "Memory", fmt: (i) => i.specs?.ddr || "—" },
+          { label: "Form Factor", fmt: (i) => i.specs?.formFactor || "—" },
+          { label: "Wi-Fi", fmt: (i) => (i.specs?.wifi ? "Yes" : "No") },
+          { label: "PCIe 5.0", fmt: (i) => (i.specs?.pcie5 ? "Yes" : "No") }
+        ]
+      : cat === "cpu"
       ? [
           { label: "Price", getNum: (i) => i.price, mode: "min", fmt: (i) => (i.price > 0 ? `${i.price.toLocaleString()} ${i.currency || "TMT"}` : "Reference") },
           { label: "Single-Core", getNum: (i) => i.singleCoreScore, mode: "max", fmt: (i) => (i.singleCoreScore ? i.singleCoreScore.toLocaleString() : "—") },
@@ -265,7 +310,7 @@
     const btnClear = $("btnCompareClear");
 
     catEl?.addEventListener("change", () => {
-      state.category = catEl.value === "cpu" ? "cpu" : "gpu";
+      state.category = normCat(catEl.value);
       saveState();
       render();
     });
