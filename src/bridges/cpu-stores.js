@@ -92,19 +92,7 @@
     });
   }
 
-  const OTHER_CPU_STORES = [
-    {
-      id: "sumbar-cpu",
-      name: "Sumbar Computer (CPUs)",
-      defaultUrl: "https://sumbar-computer.com/",
-      enabled: false,
-      source: "sumbar",
-      demo: [
-        { title: "Intel Core Ultra 7 265K LGA1851 BOX", price: 7800, currency: "TMT", url: "https://sumbar-computer.com/", source: "sumbar" },
-        { title: "AMD Ryzen 9 7950X AM5 BOX", price: 9200, currency: "TMT", url: "https://sumbar-computer.com/", source: "sumbar" }
-      ]
-    }
-  ];
+  const OTHER_CPU_STORES = [];
 
   for (const s of OTHER_CPU_STORES) {
     cpuBridge.register({

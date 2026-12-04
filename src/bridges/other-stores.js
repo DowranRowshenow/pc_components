@@ -56,17 +56,7 @@
     };
   }
 
-  const STORES = [
-    {
-      id: "sumbar",
-      name: "Sumbar Computer",
-      defaultUrl: "https://sumbar-computer.com/",
-      enabled: false,
-      demo: [
-        { title: "Gigabyte GeForce RTX 4070 Windforce OC 12G", price: 11200, currency: "TMT", url: "https://sumbar-computer.com/", source: "sumbar" }
-      ]
-    }
-  ];
+  const STORES = [];
 
   App.createGenericHtmlParser = createGenericHtmlParser;
 

@@ -1,6 +1,8 @@
 import http from "node:http";
+import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import {
   fetchGeekbenchProcessors,
@@ -111,11 +113,13 @@ const server = http.createServer(async (req, res) => {
       return send(res, 400, JSON.stringify({ error: "Missing or invalid ?url=" }), MIME[".json"]);
     }
     try {
+      const targetUrlObj = new URL(target);
       const reqHeaders = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
         "Accept": req.headers["accept"] || "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-        "Accept-Encoding": "identity"
+        "Accept-Encoding": "identity",
+        "Referer": `${targetUrlObj.origin}/`
       };
       if (req.headers["next-action"]) reqHeaders["Next-Action"] = String(req.headers["next-action"]);
 
@@ -132,16 +136,47 @@ const server = http.createServer(async (req, res) => {
         reqHeaders["Content-Type"] = req.headers["content-type"] || "text/plain;charset=UTF-8";
       }
 
-      const upstream = await fetch(target, {
-        method: req.method === "POST" ? "POST" : "GET",
-        signal: AbortSignal.timeout(25000),
-        redirect: "follow",
-        headers: reqHeaders,
-        ...(reqBody ? { body: reqBody } : {})
-      });
-      const text = await upstream.text();
-      const ct = upstream.headers.get("content-type") || "text/html; charset=utf-8";
-      return send(res, upstream.status, text, ct);
+      try {
+        const upstream = await fetch(target, {
+          method: req.method === "POST" ? "POST" : "GET",
+          signal: AbortSignal.timeout(25000),
+          redirect: "follow",
+          headers: reqHeaders,
+          ...(reqBody ? { body: reqBody } : {})
+        });
+        const text = await upstream.text();
+        const ct = upstream.headers.get("content-type") || "text/html; charset=utf-8";
+        return send(res, upstream.status, text, ct);
+      } catch (fetchErr) {
+        // Fallback for servers with malformed/multi-line HTTP headers (e.g. sumbar-computer.com)
+        if (fetchErr?.cause?.name !== "HTTPParserError" && !/HTTPParserError|Invalid header/i.test(String(fetchErr?.cause || fetchErr))) {
+          throw fetchErr;
+        }
+        const mod = targetUrlObj.protocol === "https:" ? https : http;
+        const fallbackRes = await new Promise((resolve, reject) => {
+          const r = mod.request(target, {
+            method: req.method === "POST" ? "POST" : "GET",
+            insecureHTTPParser: true,
+            timeout: 25000,
+            headers: { ...reqHeaders, "Accept-Encoding": "gzip" }
+          }, (up) => {
+            const chunks = [];
+            const enc = up.headers["content-encoding"];
+            const stream = enc === "gzip" ? up.pipe(zlib.createGunzip()) : up;
+            stream.on("data", (c) => chunks.push(c));
+            stream.on("end", () => resolve({
+              status: up.statusCode || 200,
+              ct: up.headers["content-type"] || "text/html; charset=utf-8",
+              body: Buffer.concat(chunks)
+            }));
+            stream.on("error", reject);
+          });
+          r.on("error", reject);
+          if (reqBody) r.write(reqBody);
+          r.end();
+        });
+        return send(res, fallbackRes.status, fallbackRes.body, fallbackRes.ct);
+      }
     } catch (err) {
       return send(res, 502, JSON.stringify({ error: err.message }), MIME[".json"]);
     }
